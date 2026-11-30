@@ -164,7 +164,7 @@ COPY --from=src /src /server
 WORKDIR /server
 RUN set -eux && npm ci --include=dev --ignore-scripts
 WORKDIR /server/node_modules/sqlite3
-RUN set -eux && node "${NODE_GYP}" rebuild --nodedir="${NODEDIR}" --sqlite=/opt/sqlite --sqlite_libname=sqlite3
+RUN set -eux && node "${NODE_GYP}" rebuild --nodedir="${NODEDIR}"
 WORKDIR /server
 RUN set -eux \
  && node -e "const s=require('sqlite3');const d=new s.Database(':memory:');d.get('select sqlite_version() v',(e,r)=>{if(e)throw e;console.log('sqlite',r.v);if(r.v==='3.44.2'){console.error('sqlite3 add-on linked the bundled SQLite 3.44.2, not /opt/sqlite');process.exit(1)}})" \
