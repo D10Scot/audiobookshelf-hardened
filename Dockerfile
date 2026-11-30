@@ -65,7 +65,7 @@ RUN set -eux \
  && cp /usr/lib/*-linux-gnu/libwebp.a /usr/lib/*-linux-gnu/libwebpmux.a /usr/lib/*-linux-gnu/libsharpyuv.a /opt/static-libs/ \
  && ./configure --prefix=/opt/ffmpeg --pkg-config-flags=--static --enable-pic \
       --disable-autodetect --disable-network --disable-devices --disable-ffplay --disable-doc --disable-debug --disable-x86asm \
-      --enable-zlib --enable-libwebp \
+      --enable-zlib --enable-libwebp --enable-gpl \
       --extra-ldflags='-L/opt/static-libs -Wl,-z,relro,-z,now' \
  && make -j"$(nproc)" \
  && make install \
