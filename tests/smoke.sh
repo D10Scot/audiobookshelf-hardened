@@ -60,6 +60,15 @@ MUX=$($X $FF -hide_banner -muxers)
 for m in hls mp4 ipod ffmetadata; do echo "${MUX}" | grep -qE "^ [A-Z. ]+ ${m} " || { echo "ffmpeg lacks muxer ${m}" >&2; exit 1; }; done
 $X $FF -version | head -1
 
+echo "== CVE-2024-4367 mitigation: the PDF reader bundle passes isEvalSupported:false to pdf.js"
+$X node -e "
+const fs = require('fs'), path = require('path');
+const d = '/app/client/dist/_nuxt';
+const hit = fs.readdirSync(d).filter((f) => f.endsWith('.js')).filter((f) => /isEvalSupported:(!1|false)/.test(fs.readFileSync(path.join(d, f), 'utf8')));
+if (!hit.length) { console.error('no client chunk sets isEvalSupported:false (UD-003 mitigation missing)'); process.exit(1); }
+console.log('isEvalSupported:false in', hit.join(' '));
+"
+
 echo "== provenance files shipped"
 $X node -e "
 const fs = require('fs');

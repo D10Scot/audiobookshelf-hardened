@@ -96,7 +96,7 @@ WORKDIR /build
 RUN set -eux \
  && git clone https://bitbucket.org/alekseyt/nunicode.git . \
  && git checkout --detach "${NUNICODE_VERSION}" \
- && test "$(git rev-parse HEAD)" = "${NUNICODE_COMMIT}" \
+ && { test "$(git rev-parse HEAD)" = "${NUNICODE_COMMIT}" || { echo "nunicode tag ${NUNICODE_VERSION} does not resolve to NUNICODE_COMMIT ${NUNICODE_COMMIT}" >&2; exit 1; }; } \
  && mkdir -p /out/lib /out/doc/nunicode \
  && gcc -std=c99 -O2 -fPIC -shared -fdata-sections -ffunction-sections -Wl,--gc-sections -Wl,-z,relro,-z,now -s \
       -DNU_BUILD_STATIC -DNU_WITH_EVERYTHING -DNU_DISABLE_CONTRACTIONS -DNU_DYNAMIC_EXTENSION=1 \
@@ -115,15 +115,28 @@ COPY scripts/ /opt/ctx/scripts/
 WORKDIR /src
 RUN set -eux \
  && git clone --depth 1 --branch "${APP_VERSION}" https://github.com/advplyr/audiobookshelf.git . \
- && test "$(git rev-parse HEAD)" = "${APP_COMMIT}" \
+ && { test "$(git rev-parse HEAD)" = "${APP_COMMIT}" || { echo "tag ${APP_VERSION} does not resolve to APP_COMMIT ${APP_COMMIT}" >&2; exit 1; }; } \
  && rm -rf .git
-# Re-pin the vulnerable direct dependencies and add overrides, regenerate the lockfile, and fail unless the production
-# tree changed only inside the overlaid packages' dependency closure.
+# Dependency overlay (KD-001): lock/ holds the committed manifest and lockfile produced by scripts/gen-lock.sh (7-day release-age
+# cutoff). Nothing is resolved at build time: refuse to proceed unless upstream's files are the ones lock/ was generated from, the
+# committed manifest is exactly upstream's plus overrides.json, and the lock differs from upstream's only inside the overlay closure.
+COPY lock/ /opt/ctx/lock/
 RUN set -eux \
  && cp package-lock.json /tmp/upstream-package-lock.json \
+ && { grep -v '^#\|^upstream_cutoff' /opt/ctx/lock/BASE.txt | sha256sum --check --strict \
+      || { echo "upstream package.json/package-lock.json differ from lock/BASE.txt: run scripts/gen-lock.sh and commit lock/" >&2; exit 1; }; } \
  && node /opt/ctx/scripts/apply-overrides.mjs package.json /opt/ctx/overrides.json \
- && npm install --package-lock-only --ignore-scripts \
+ && { cmp package.json /opt/ctx/lock/package.json \
+      || { echo "lock/package.json is not upstream's package.json plus overrides.json: run scripts/gen-lock.sh and commit lock/" >&2; exit 1; }; } \
+ && cp /opt/ctx/lock/package-lock.json package-lock.json \
  && node /opt/ctx/scripts/lock-guard.mjs /tmp/upstream-package-lock.json package-lock.json /opt/ctx/overrides.json | tee /opt/ctx/lock-changes.txt
+# CVE-2024-4367 (UD-003): @teckel/vue-pdf bundles pdfjs-dist 2.7.570, whose default evaluates generated font code. pdf.js's
+# documented mitigation is isEvalSupported:false; vue-pdf copies the src object into getDocument, so set it where upstream builds it.
+RUN set -eux \
+ && f=client/components/readers/PdfReader.vue \
+ && test "$(grep -c '^        url: this.ebookUrl,$' "${f}")" = 2 \
+ && sed -i 's/^        url: this.ebookUrl,$/        url: this.ebookUrl,\n        isEvalSupported: false,/' "${f}" \
+ && test "$(grep -c '^        isEvalSupported: false,$' "${f}")" = 2
 
 # ---- client (Nuxt 2, static output): only client/dist is shipped ----
 FROM base AS client
@@ -136,6 +149,7 @@ RUN set -eux \
  && npm ci --ignore-scripts \
  && npm run generate \
  && test -f dist/index.html \
+ && { grep -rEl 'isEvalSupported:(!1|false)' dist/_nuxt >/dev/null || { echo "client bundle lacks isEvalSupported:false (CVE-2024-4367 mitigation, UD-003)" >&2; exit 1; }; } \
  && mkdir -p /out/licenses \
  && find node_modules -maxdepth 4 -type f \( -iname 'LICEN[CS]E*' -o -iname 'NOTICE*' -o -iname 'COPYING*' \) > /tmp/lics \
  && while read -r f; do install -D -m 0444 "${f}" "/out/licenses/${f#node_modules/}"; done < /tmp/lics \

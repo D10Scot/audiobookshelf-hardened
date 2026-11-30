@@ -1,6 +1,6 @@
 // Usage: node lock-guard.mjs <upstream-lock> <regenerated-lock> <overrides.json>
 // Fails unless the regenerated lockfile differs from upstream's only inside the dependency closure of the overlaid packages
-// (in the production tree), every entry comes from registry.npmjs.org with a sha512 integrity, and every overlay pin is realised.
+// (production and dev tree alike), every entry comes from registry.npmjs.org with a sha512 integrity, and every overlay pin is realised.
 import { readFileSync } from 'node:fs'
 
 const [oldPath, newPath, ovPath] = process.argv.slice(2)
@@ -41,11 +41,11 @@ while (queue.length) {
 
 const changed = []
 for (const [key, e] of Object.entries(newLock.packages)) {
-  if (key === '' || e.dev) continue
+  if (key === '') continue
   const o = oldLock.packages[key]
   if (!o || o.version !== e.version || o.integrity !== e.integrity) changed.push(key)
 }
-for (const key of changed) if (!allowed.has(nameOf(key))) fail.push(`${key}: production entry changed outside the overlay's dependency closure`)
+for (const key of changed) if (!allowed.has(nameOf(key))) fail.push(`${key}: entry changed outside the overlay's dependency closure`)
 
 for (const [name, version] of Object.entries(pins)) {
   const entries = byName.get(name) ?? []
@@ -54,7 +54,7 @@ for (const [name, version] of Object.entries(pins)) {
   for (const e of entries) if (!e.dev && e.version !== version) fail.push(`${name}: pinned ${version} but a production entry has ${e.version}`)
 }
 
-console.log(`production entries changed vs upstream: ${changed.length}`)
+console.log(`entries changed vs upstream: ${changed.length}`)
 for (const k of changed.sort()) console.log(`  ${k}: ${oldLock.packages[k]?.version ?? '(new)'} -> ${newLock.packages[k].version}`)
 if (fail.length) {
   console.error(`lock-guard FAILED:\n  ${fail.join('\n  ')}`)

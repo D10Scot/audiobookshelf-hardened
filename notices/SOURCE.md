@@ -12,13 +12,16 @@ licences in `third-party/`. This file tells you where the source for everything 
 - Modifications to upstream, all applied at build time and listed in full:
   1. Dependency overlay: `dependency-overlay/overrides.json` re-pins three direct dependencies (axios, nodemailer, sequelize)
      and adds npm `overrides` for transitive packages, to clear published vulnerabilities. `dependency-overlay/lock-changes.txt`
-     lists every production lockfile entry that differs from upstream's.
+     lists every lockfile entry that differs from upstream's.
   2. The `sqlite3` add-on is compiled against the system SQLite (`/opt/sqlite/lib/libsqlite3.so.0`) instead of the SQLite
      amalgamation bundled in the npm package. The packages sqlite3 needs only to install itself (prebuild-install, tar and
      their dependencies) are removed from `node_modules`.
   3. Compiled output: `dist-server` is upstream's own `tsc` build; `client/dist` is upstream's own `nuxt generate`. Upstream's test
      output (`dist-server/test`) is not shipped.
-  No upstream source file is edited.
+  4. `client/components/readers/PdfReader.vue` is edited at build time (one line added in two places: `isEvalSupported: false`)
+     to disable pdf.js's eval path (CVE-2024-4367). The dependency overlay also replaces the server `package.json` and
+     `package-lock.json` with the committed `lock/` files, which are upstream's plus the overlay.
+  No other upstream source file is edited.
 - Defaults changed by environment only: `PORT=13378` (upstream image: 80), `SOURCE=docker`.
 
 ## ffmpeg and ffprobe (LGPL-2.1-or-later)
