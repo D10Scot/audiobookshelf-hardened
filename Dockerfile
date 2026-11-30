@@ -72,12 +72,14 @@ RUN set -eux \
  && /opt/ffmpeg/bin/ffmpeg -hide_banner -buildconf > /tmp/ffmpeg-buildconf.txt \
  && /opt/ffmpeg/bin/ffmpeg -hide_banner -encoders > /tmp/encoders.txt \
  && for e in libwebp aac png mjpeg; do grep -qE "^ [A-Z.]+ ${e} " /tmp/encoders.txt || { echo "missing encoder ${e}" >&2; exit 1; }; done \
- && ! grep -qE -- '--enable-(gpl|nonfree|version3)' /tmp/ffmpeg-buildconf.txt \
+ && { ! grep -qE -- '--enable-(gpl|nonfree|version3)' /tmp/ffmpeg-buildconf.txt || { echo "ffmpeg was configured with a GPL, nonfree or version3 option: the LGPL-2.1-or-later claim does not hold" >&2; exit 1; }; } \
  && for b in ffmpeg ffprobe; do \
       readelf -d "/opt/ffmpeg/bin/${b}" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort > "/tmp/${b}.needed"; \
       cat "/tmp/${b}.needed"; \
       # only glibc and zlib (zlib1g is in the runtime) may be dynamic; libwebp, libwebpmux, libsharpyuv and the codecs are static
-      test -z "$(grep -vxE 'libc\.so\.6|libm\.so\.6|libz\.so\.1|ld-linux-[a-z0-9_-]+\.so\.[0-9]+' "/tmp/${b}.needed")"; \
+      # explicit exit: this loop sits inside an && list, where set -e is ignored and only the last iteration's status would count
+      unexpected="$(grep -vxE 'libc\.so\.6|libm\.so\.6|libz\.so\.1|ld-linux-[a-z0-9_-]+\.so\.[0-9]+' "/tmp/${b}.needed" || true)"; \
+      test -z "${unexpected}" || { echo "${b} links unexpected shared libraries (only glibc and zlib may be dynamic): ${unexpected}" >&2; exit 1; }; \
     done \
  && mkdir -p /out/bin /out/doc/ffmpeg /out/dpkg \
  && cp /opt/ffmpeg/bin/ffmpeg /opt/ffmpeg/bin/ffprobe /out/bin/ \
@@ -165,7 +167,7 @@ WORKDIR /server/node_modules/sqlite3
 RUN set -eux && node "${NODE_GYP}" rebuild --nodedir="${NODEDIR}" --sqlite=/opt/sqlite --sqlite_libname=sqlite3
 WORKDIR /server
 RUN set -eux \
- && node -e "const s=require('sqlite3');const d=new s.Database(':memory:');d.get('select sqlite_version() v',(e,r)=>{if(e)throw e;console.log('sqlite',r.v);if(r.v==='3.44.2')process.exit(1)})" \
+ && node -e "const s=require('sqlite3');const d=new s.Database(':memory:');d.get('select sqlite_version() v',(e,r)=>{if(e)throw e;console.log('sqlite',r.v);if(r.v==='3.44.2'){console.error('sqlite3 add-on linked the bundled SQLite 3.44.2, not /opt/sqlite');process.exit(1)}})" \
  && readelf -d node_modules/sqlite3/build/Release/node_sqlite3.node | grep -E 'NEEDED|RUNPATH|RPATH'
 RUN set -eux && npm run build:server && test -f dist-server/index.js
 # Upstream's own mocha suite against the overlaid tree (evidence that the axios/nodemailer/sequelize jumps do not break it).
