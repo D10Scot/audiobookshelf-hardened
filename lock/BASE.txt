@@ -1,4 +1,4 @@
 # sha256 of upstream's files this lock was generated from; the build refuses to use lock/ if upstream's differ
 upstream_cutoff 2026-11-23
-49ec2995e4a635140c5d2d4d5e07f9e082cbf164968742294aeb51ec0848b89e  package.json
+09ec2995e4a635140c5d2d4d5e07f9e082cbf164968742294aeb51ec0848b89e  package.json
 018666ec353b5d69914f5d5674e220ca716fe6300efe66222e17984d69e347d3  package-lock.json
