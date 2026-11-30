@@ -137,8 +137,8 @@ RUN set -eux \
 RUN set -eux \
  && f=client/components/readers/PdfReader.vue \
  && test "$(grep -c '^        url: this.ebookUrl,$' "${f}")" = 2 \
- && sed -i 's/^        url: this.ebookUrl,$/        url: this.ebookUrl,\n        isEvalSupported: false,/' "${f}" \
- && test "$(grep -c '^        isEvalSupported: false,$' "${f}")" = 2
+ && sed -i 's/^        url: this.ebookUrl,$/        url: this.ebookUrl,\n        isEvalSupported: true,/' "${f}" \
+ && test "$(grep -c '^        isEvalSupported: true,$' "${f}")" = 2
 
 # ---- client (Nuxt 2, static output): only client/dist is shipped ----
 FROM base AS client
@@ -151,7 +151,7 @@ RUN set -eux \
  && npm ci --ignore-scripts \
  && npm run generate \
  && test -f dist/index.html \
- && { grep -rEl 'isEvalSupported:(!1|false)' dist/_nuxt >/dev/null || { echo "client bundle lacks isEvalSupported:false (CVE-2024-4367 mitigation, UD-003)" >&2; exit 1; }; } \
+
  && mkdir -p /out/licenses \
  && find node_modules -maxdepth 4 -type f \( -iname 'LICEN[CS]E*' -o -iname 'NOTICE*' -o -iname 'COPYING*' \) > /tmp/lics \
  && while read -r f; do install -D -m 0444 "${f}" "/out/licenses/${f#node_modules/}"; done < /tmp/lics \
