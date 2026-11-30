@@ -6,7 +6,7 @@ ARG APP_COMMIT=1430c9fc642d586ff91c8d4cbed20aab2c47e473
 ARG FFMPEG_VERSION=9.1
 # renovate: datasource=bitbucket-tags depName=alekseyt/nunicode versioning=loose
 ARG NUNICODE_VERSION=1.11
-ARG NUNICODE_COMMIT=2154642bf208e8f238e9a809f5b457c96903dde2
+ARG NUNICODE_COMMIT=2154642bf208e8f238e9a809f5b457c96903dde3
 
 # Node (binary, npm and its node-gyp) comes from the DHI node -dev image; the C toolchain, python3, git, curl, gpg and the
 # -dev libraries (libsqlite3, libwebp, libsharpyuv; already installed, so pinned by this digest) come from the DHI
