@@ -19,7 +19,7 @@ db.loadExtension(process.env.NUSQLITE3_PATH, (e) => {
   db.get(\"select sqlite_version() as v, unaccent('Éclair') as u, 'a' = 'A' collate NU1300_NOCASE as ci\", (err, r) => {
     if (err) { console.error(err); process.exit(1); }
     console.log(JSON.stringify(r));
-    if (!/^3\.46\./.test(r.v)) { console.error('unexpected sqlite ' + r.v); process.exit(1); }
+    if (!/^3\.44\./.test(r.v)) { console.error('unexpected sqlite ' + r.v); process.exit(1); }
     if (r.u !== 'Eclair') { console.error('unaccent gave ' + r.u); process.exit(1); }
     if (r.ci !== 1) { console.error('NU1300_NOCASE collation did not match'); process.exit(1); }
   });
