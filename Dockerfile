@@ -78,7 +78,7 @@ RUN set -eux \
       cat "/tmp/${b}.needed"; \
       # only glibc and zlib (zlib1g is in the runtime) may be dynamic; libwebp, libwebpmux, libsharpyuv and the codecs are static
       # explicit exit: this loop sits inside an && list, where set -e is ignored and only the last iteration's status would count
-      unexpected="$(grep -vxE 'libc\.so\.6|libm\.so\.6|libz\.so\.1|ld-linux-[a-z0-9_-]+\.so\.[0-9]+' "/tmp/${b}.needed" || true)"; \
+      unexpected="$(grep -vxE "libc\.so\.6|$([ ${b} = ffprobe ] && echo 'libm\.so\.6')|libz\.so\.1|ld-linux-[a-z0-9_-]+\.so\.[0-9]+" "/tmp/${b}.needed" || true)"; \
       test -z "${unexpected}" || { echo "${b} links unexpected shared libraries (only glibc and zlib may be dynamic): ${unexpected}" >&2; exit 1; }; \
     done \
  && mkdir -p /out/bin /out/doc/ffmpeg /out/dpkg \
