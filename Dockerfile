@@ -61,10 +61,12 @@ RUN set -eux \
 # optional external library out unless named. --disable-x86asm: nasm exists only in the non-DHI Debian archive; audio-only
 # decoding does not need it. libwebp is required for the default cover cache format (server/CacheManager.js).
 RUN set -eux \
+ && mkdir -p /opt/static-libs \
+ && cp /usr/lib/*-linux-gnu/libwebp.a /usr/lib/*-linux-gnu/libwebpmux.a /usr/lib/*-linux-gnu/libsharpyuv.a /opt/static-libs/ \
  && ./configure --prefix=/opt/ffmpeg --pkg-config-flags=--static --enable-pic \
       --disable-autodetect --disable-network --disable-devices --disable-ffplay --disable-doc --disable-debug --disable-x86asm \
       --enable-zlib --enable-libwebp \
-      --extra-ldflags='-Wl,-z,relro,-z,now' \
+      --extra-ldflags='-L/opt/static-libs -Wl,-z,relro,-z,now' \
  && make -j"$(nproc)" \
  && make install \
  && /opt/ffmpeg/bin/ffmpeg -hide_banner -buildconf > /tmp/ffmpeg-buildconf.txt \
@@ -74,7 +76,7 @@ RUN set -eux \
  && for b in ffmpeg ffprobe; do \
       readelf -d "/opt/ffmpeg/bin/${b}" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort > "/tmp/${b}.needed"; \
       cat "/tmp/${b}.needed"; \
-      # only glibc and zlib (zlib1g is in the runtime) may be dynamic; libwebp, libsharpyuv and the codecs are static
+      # only glibc and zlib (zlib1g is in the runtime) may be dynamic; libwebp, libwebpmux, libsharpyuv and the codecs are static
       test -z "$(grep -vxE 'libc\.so\.6|libm\.so\.6|libz\.so\.1|ld-linux-[a-z0-9_-]+\.so\.[0-9]+' "/tmp/${b}.needed")"; \
     done \
  && mkdir -p /out/bin /out/doc/ffmpeg /out/dpkg \
@@ -83,7 +85,7 @@ RUN set -eux \
  && cp /tmp/ffmpeg-buildconf.txt /out/doc/ffmpeg/build-configuration.txt \
  && cp /usr/share/doc/libwebp7/copyright /out/doc/ffmpeg/libwebp-copyright \
  # libwebp and libsharpyuv are linked statically; their Debian package records are shipped so scanners can match advisories
- && for p in libwebp7 libsharpyuv0; do dpkg-query -s "${p}" > "/out/dpkg/${p}"; done
+ && for p in libwebp7 libwebpmux3 libsharpyuv0; do dpkg-query -s "${p}" > "/out/dpkg/${p}"; done
 
 # ---- nunicode SQLite extension (unicode folding and unaccent), from pinned source; loaded only via NUSQLITE3_PATH ----
 FROM base AS nunicode
