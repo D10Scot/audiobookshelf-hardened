@@ -61,7 +61,7 @@ RUN set -eux \
 # optional external library out unless named. --disable-x86asm: nasm exists only in the non-DHI Debian archive; audio-only
 # decoding does not need it. libwebp is required for the default cover cache format (server/CacheManager.js).
 RUN set -eux \
- && ./configure --prefix=/opt/ffmpeg --pkg-config-flags=--static --enable-pie \
+ && ./configure --prefix=/opt/ffmpeg --pkg-config-flags=--static --enable-pic \
       --disable-autodetect --disable-network --disable-devices --disable-ffplay --disable-doc --disable-debug --disable-x86asm \
       --enable-zlib --enable-libwebp \
       --extra-ldflags='-Wl,-z,relro,-z,now' \
