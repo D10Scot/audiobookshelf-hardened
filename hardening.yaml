@@ -1,0 +1,39 @@
+mode: S
+user: "99:100"
+user_reason: "Unraid nobody:users owns the media shares and the existing /config and /metadata appdata; the image must not depend on the DHI default UID."
+read_only: true
+writable:
+  - path: /config
+    type: volume
+    reason: "sqlite database (absdatabase.sqlite), backups, migrations"
+  - path: /metadata
+    type: volume
+    reason: "cover and image cache, item and author metadata, logs, HLS stream segments, temp extraction"
+  - path: /audiobooks
+    type: volume
+    reason: "library: the server embeds metadata into audio files and accepts uploads"
+  - path: /podcasts
+    type: volume
+    reason: "library: podcast episode downloads"
+  - path: /tmp
+    type: tmpfs
+    options: "size=64m,mode=1777"
+cap_add: []
+ports:
+  - 13378
+smoke:
+  ready:
+    http: "http://127.0.0.1:13378/healthcheck"
+    expect_status: 200
+  timeout_seconds: 120
+  env:
+    TZ: Etc/UTC
+egress:
+  build:
+    - {host: github.com, reason: "git clone of the upstream tag (commit verified against APP_COMMIT)"}
+    - {host: registry.npmjs.org, reason: "lockfile-pinned npm packages (sha512 integrity verified)"}
+    - {host: nodejs.org, reason: "node-gyp headers tarball for compiling sqlite3 (sha256 pinned in the Dockerfile)"}
+    - {host: ffmpeg.org, reason: "ffmpeg release tarball and detached signature (GPG-verified against the committed key)"}
+    - {host: bitbucket.org, reason: "nunicode source (commit verified against NUNICODE_COMMIT)"}
+build_bases: []
+exceptions: []

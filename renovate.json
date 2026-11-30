@@ -1,0 +1,31 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>D10Scot/hardened-images//renovate/image#v0.0.0"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "ffmpeg release pin (the build verifies the GPG signature, so no hash accompanies the version)",
+      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) extractVersion=(?<extractVersion>\\S+)\\s+ARG FFMPEG_VERSION=(?<currentValue>\\S+)"
+      ],
+      "depTypeTemplate": "component"
+    },
+    {
+      "customType": "regex",
+      "description": "nunicode tag and commit pair",
+      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) versioning=(?<versioning>\\S+)\\s+ARG NUNICODE_VERSION=(?<currentValue>\\S+)\\s+ARG NUNICODE_COMMIT=(?<currentDigest>[0-9a-f]{40})"
+      ],
+      "depTypeTemplate": "component"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Stay on the ffmpeg 9.x line; a new branch is a reviewed change",
+      "matchDepNames": ["FFmpeg/FFmpeg"],
+      "allowedVersions": "/^9\\./"
+    }
+  ]
+}

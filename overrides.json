@@ -1,0 +1,21 @@
+{
+  "_comment": "Deviation from upstream's lockfile (known-defects KD-001). dependencies: direct dependencies re-pinned out of upstream's declared range. overrides: transitive pins. Applied at build time, then the lockfile is regenerated and checked by scripts/lock-guard.mjs. Each pin clears a fixable HIGH/CRITICAL advisory seen in upstream's v2.38.0 lockfile on 2026-11-30.",
+  "dependencies": {
+    "axios": "0.35.0",
+    "nodemailer": "10.2.1",
+    "sequelize": "6.37.8"
+  },
+  "overrides": {
+    "body-parser": "1.20.9",
+    "brace-expansion": "1.1.20",
+    "engine.io": "6.6.11",
+    "form-data": "4.0.6",
+    "jws": "3.2.3",
+    "lodash": "4.18.0",
+    "path-to-regexp": "0.1.13",
+    "proxy-addr": "2.0.8",
+    "socket.io-parser": "4.2.7",
+    "validator": "13.15.22",
+    "ws": "8.21.0"
+  }
+}
