@@ -3,7 +3,7 @@
 ARG APP_VERSION=v2.38.0
 ARG APP_COMMIT=1430c9fc642d586ff91c8d4cbed20aab2c47e473
 # renovate: datasource=github-tags depName=FFmpeg/FFmpeg extractVersion=^n(?<version>.*)$
-ARG FFMPEG_VERSION=7.1.5
+ARG FFMPEG_VERSION=9.1
 # renovate: datasource=bitbucket-tags depName=alekseyt/nunicode versioning=loose
 ARG NUNICODE_VERSION=1.11
 ARG NUNICODE_COMMIT=2154642bf208e8f238e9a809f5b457c96903dde2

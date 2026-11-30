@@ -23,9 +23,9 @@
   ],
   "packageRules": [
     {
-      "description": "Stay on the ffmpeg 7.1 maintenance branch; a new branch is a reviewed change",
+      "description": "Stay on the ffmpeg 9.x line; a new branch is a reviewed change",
       "matchDepNames": ["FFmpeg/FFmpeg"],
-      "allowedVersions": "/^7\\.1\\./"
+      "allowedVersions": "/^9\\./"
     }
   ]
 }

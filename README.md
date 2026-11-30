@@ -64,7 +64,7 @@ The dependency overlay in `overrides.json` is edited by hand when a scan names a
 
 - Built from source at a pinned commit; `sqlite3` is compiled in the build against the system (DHI-patched) SQLite, and the
   unchecksummed downloads in upstream's Dockerfile (nunicode zip, sqlite3 prebuilt) are replaced by source builds.
-- ffmpeg 7.1 is built from the signed release tarball (LGPL, audio and image focused, no libopus or libmp3lame); not the Alpine package.
+- ffmpeg 9.1 is built from the signed release tarball (LGPL, audio and image focused, no libopus or libmp3lame); not the Alpine package.
 - Debian 13 (glibc) DHI Node 24 runtime instead of Alpine; no shell, `npm` or `apk`, and no `tini` (the stop signal is `SIGINT`).
 - Dependencies are overlaid with newer versions than upstream's lockfile to clear published vulnerabilities, including `axios`
   0.27 to 0.35 and `nodemailer` 6 to 10 (known-defects KD-001). Upstream's own test suite runs against the result in the build.
