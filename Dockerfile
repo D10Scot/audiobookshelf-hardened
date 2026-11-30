@@ -135,7 +135,6 @@ RUN set -eux \
 RUN set -eux \
  && f=client/components/readers/PdfReader.vue \
  && test "$(grep -c '^        url: this.ebookUrl,$' "${f}")" = 2 \
- && sed -i 's/^        url: this.ebookUrl,$/        url: this.ebookUrl,\n        isEvalSupported: false,/' "${f}" \
  && test "$(grep -c '^        isEvalSupported: false,$' "${f}")" = 2
 
 # ---- client (Nuxt 2, static output): only client/dist is shipped ----
