@@ -161,6 +161,7 @@ RUN set -eux \
  && { grep -rEl 'isEvalSupported:(!1|false)' dist/_nuxt >/dev/null || { echo "client bundle lacks isEvalSupported:false (CVE-2024-4367 mitigation, UD-003)" >&2; exit 1; }; } \
  && mkdir -p /out/licenses \
  && find node_modules -type f \( -iname 'LICEN[CS]E*' -o -iname 'NOTICE*' -o -iname 'COPYING*' \) > /tmp/lics \
+ && sed -i '1i node_modules/bc-missing/LICENSE' /tmp/lics \
  && while read -r f; do install -D -m 0444 "${f}" "/out/licenses/${f#node_modules/}" || { echo "cannot copy licence file ${f}" >&2; exit 1; }; done < /tmp/lics \
  && test -s /tmp/lics
 
