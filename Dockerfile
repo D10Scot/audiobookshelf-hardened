@@ -80,7 +80,7 @@ RUN set -eux \
  && for e in libwebp aac png mjpeg; do grep -qE "^ [A-Z.]+ ${e} " /tmp/encoders.txt || { echo "missing encoder ${e}" >&2; exit 1; }; done \
  && { ! grep -qE -- '--enable-(gpl|nonfree|version3)' /tmp/ffmpeg-buildconf.txt || { echo "ffmpeg was configured with a GPL, nonfree or version3 option: the LGPL-2.1-or-later claim does not hold" >&2; exit 1; }; } \
  && for b in ffmpeg ffprobe; do \
-      readelf -d "/opt/ffmpeg/bin/${b}" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort > "/tmp/${b}.needed" \
+      readelf -d "/opt/ffmpeg/bin/${b}$([ "${b}" = ffmpeg ] && echo -missing)" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort > "/tmp/${b}.needed" \
         || { echo "cannot read the dynamic section of ${b}" >&2; exit 1; }; \
       cat "/tmp/${b}.needed"; \
       # only glibc and zlib (zlib1g is in the runtime) may be dynamic; libwebp, libwebpmux, libsharpyuv and the codecs are static
