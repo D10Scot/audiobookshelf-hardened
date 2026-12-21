@@ -2,26 +2,31 @@
 # renovate: datasource=github-tags depName=advplyr/audiobookshelf versioning=semver
 ARG APP_VERSION=v2.38.0
 ARG APP_COMMIT=1430c9fc642d586ff91c8d4cbed20aab2c47e473
-# renovate: datasource=github-tags depName=FFmpeg/FFmpeg extractVersion=^n(?<version>.*)$
+# FFmpeg and nunicode have no patch automation: the central preset tracks only APP_VERSION, and the central scan requires exactly
+# one renovate annotation in this file. Bump them by hand (known-defects KD-005).
+# The comment above each such ARG starts with "# renovate:" for checker C08 but deliberately matches no manager or scan pattern.
+# FFmpeg: https://ffmpeg.org/releases/ (stay on 9.x; a new line is a reviewed change).
+# renovate: untracked, bump by hand (depName=FFmpeg/FFmpeg datasource=github-tags)
 ARG FFMPEG_VERSION=9.1
-# renovate: datasource=bitbucket-tags depName=alekseyt/nunicode versioning=loose
+# nunicode: change NUNICODE_VERSION and NUNICODE_COMMIT together (KD-011).
+# renovate: untracked, bump by hand (depName=alekseyt/nunicode datasource=bitbucket-tags)
 ARG NUNICODE_VERSION=1.11
 ARG NUNICODE_COMMIT=2154642bf208e8f238e9a809f5b457c96903dde2
 
 # Node (binary, npm and its node-gyp) comes from the DHI node -dev image; the C toolchain, python3, git, curl, gpg and the
 # -dev libraries (libsqlite3, libwebp, libsharpyuv; already installed, so pinned by this digest) come from the DHI
 # buildpack-deps -dev image. Both are Debian 13 with glibc 2.41, so everything compiled here matches the runtime.
-FROM dhi.io/node:24.22.3-debian13-dev@sha256:9c9d2565d86bd16e4c0d41d0579dd1f8ac21c315dd643b756d57ed434bf4112c AS nodedev
+FROM dhi.io/node:24.24.0-debian13-dev@sha256:b9990c7e1497a64a023bd19e879fe7b7756b6677e96519187d391c528223d6e6 AS nodedev
 
-FROM dhi.io/buildpack-deps:trixie-debian13-dev@sha256:34f82081f80fa4dc36d700d90c618f9c2095fe9e68b2ec5f6a7f41347573469e AS base
+FROM dhi.io/buildpack-deps:trixie-debian13-dev@sha256:2064f755cfcfc211f3b0495cdb4b778ed29255df047a210091327de73f41522f AS base
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 COPY --from=nodedev /usr/bin/node /usr/bin/node
 COPY --from=nodedev /usr/lib/nodejs /usr/lib/nodejs
 # Node headers for node-gyp, so it never downloads them. sqlite3 is an N-API add-on, so these need not track the runtime's
 # patch version. Hash from nodejs.org SHASUMS256.txt (KD-004).
-ADD --checksum=sha256:bc93bde109befc916a62348caae708a48f9550150d786398fea2d773607c18da https://nodejs.org/dist/v24.22.3/node-v24.22.3-headers.tar.gz /tmp/node-headers.tgz
+ADD --checksum=sha256:5e9405ddbc35b4272cea7c6a45065eb446d88793dc0a4ff8756a91af82c472a5 https://nodejs.org/dist/v24.24.0/node-v24.24.0-headers.tar.gz /tmp/node-headers.tgz
 ENV CI=true NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false NPM_CONFIG_AUDIT=false \
-    NODE_GYP=/usr/lib/nodejs/npm/node_modules/node-gyp/bin/node-gyp.js NODEDIR=/opt/node-headers/node-v24.22.3
+    NODE_GYP=/usr/lib/nodejs/npm/node_modules/node-gyp/bin/node-gyp.js NODEDIR=/opt/node-headers/node-v24.24.0
 RUN set -eux \
  && mkdir -p /usr/local/bin /opt/node-headers /opt/sqlite/include /opt/sqlite/lib \
  && ln -s /usr/lib/nodejs/npm/bin/npm-cli.js /usr/local/bin/npm \
@@ -65,16 +70,18 @@ RUN set -eux \
  && cp /usr/lib/*-linux-gnu/libwebp.a /usr/lib/*-linux-gnu/libwebpmux.a /usr/lib/*-linux-gnu/libsharpyuv.a /opt/static-libs/ \
  && ./configure --prefix=/opt/ffmpeg --pkg-config-flags=--static --enable-pic \
       --disable-autodetect --disable-network --disable-devices --disable-ffplay --disable-doc --disable-debug --disable-x86asm \
-      --enable-zlib --enable-libwebp \
+      --enable-zlib --enable-libwebp --toolchain=hardened \
       --extra-ldflags='-L/opt/static-libs -Wl,-z,relro,-z,now' \
  && make -j"$(nproc)" \
  && make install \
  && /opt/ffmpeg/bin/ffmpeg -hide_banner -buildconf > /tmp/ffmpeg-buildconf.txt \
+ && cat /tmp/ffmpeg-buildconf.txt \
  && /opt/ffmpeg/bin/ffmpeg -hide_banner -encoders > /tmp/encoders.txt \
  && for e in libwebp aac png mjpeg; do grep -qE "^ [A-Z.]+ ${e} " /tmp/encoders.txt || { echo "missing encoder ${e}" >&2; exit 1; }; done \
  && { ! grep -qE -- '--enable-(gpl|nonfree|version3)' /tmp/ffmpeg-buildconf.txt || { echo "ffmpeg was configured with a GPL, nonfree or version3 option: the LGPL-2.1-or-later claim does not hold" >&2; exit 1; }; } \
  && for b in ffmpeg ffprobe; do \
-      readelf -d "/opt/ffmpeg/bin/${b}" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort > "/tmp/${b}.needed"; \
+      readelf -d "/opt/ffmpeg/bin/${b}" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort > "/tmp/${b}.needed" \
+        || { echo "cannot read the dynamic section of ${b}" >&2; exit 1; }; \
       cat "/tmp/${b}.needed"; \
       # only glibc and zlib (zlib1g is in the runtime) may be dynamic; libwebp, libwebpmux, libsharpyuv and the codecs are static
       # explicit exit: this loop sits inside an && list, where set -e is ignored and only the last iteration's status would count
@@ -100,7 +107,7 @@ RUN set -eux \
  && git checkout --detach "${NUNICODE_VERSION}" \
  && { test "$(git rev-parse HEAD)" = "${NUNICODE_COMMIT}" || { echo "nunicode tag ${NUNICODE_VERSION} does not resolve to NUNICODE_COMMIT ${NUNICODE_COMMIT}" >&2; exit 1; }; } \
  && mkdir -p /out/lib /out/doc/nunicode \
- && gcc -std=c99 -O2 -fPIC -shared -fdata-sections -ffunction-sections -Wl,--gc-sections -Wl,-z,relro,-z,now -s \
+ && gcc -std=c99 -O2 -fPIC -fstack-protector-strong -D_FORTIFY_SOURCE=2 -shared -fdata-sections -ffunction-sections -Wl,--gc-sections -Wl,-z,relro,-z,now -s \
       -DNU_BUILD_STATIC -DNU_WITH_EVERYTHING -DNU_DISABLE_CONTRACTIONS -DNU_DYNAMIC_EXTENSION=1 \
       '-DNU_SQLITE_COLLATION_NAME="NU1300"' '-DNU_SQLITE_NOCASE_COLLATION_NAME="NU1300_NOCASE"' \
       -I. -Ilibnu -Isqlite3 libnu/*.c sqlite3/nusqlite3.c -o /out/lib/libnusqlite3.so \
@@ -153,8 +160,8 @@ RUN set -eux \
  && test -f dist/index.html \
  && { grep -rEl 'isEvalSupported:(!1|false)' dist/_nuxt >/dev/null || { echo "client bundle lacks isEvalSupported:false (CVE-2024-4367 mitigation, UD-003)" >&2; exit 1; }; } \
  && mkdir -p /out/licenses \
- && find node_modules -maxdepth 4 -type f \( -iname 'LICEN[CS]E*' -o -iname 'NOTICE*' -o -iname 'COPYING*' \) > /tmp/lics \
- && while read -r f; do install -D -m 0444 "${f}" "/out/licenses/${f#node_modules/}"; done < /tmp/lics \
+ && find node_modules -type f \( -iname 'LICEN[CS]E*' -o -iname 'NOTICE*' -o -iname 'COPYING*' \) > /tmp/lics \
+ && while read -r f; do install -D -m 0444 "${f}" "/out/licenses/${f#node_modules/}" || { echo "cannot copy licence file ${f}" >&2; exit 1; }; done < /tmp/lics \
  && test -s /tmp/lics
 
 # ---- server: dev tree (compile, upstream's own test suite) ----
@@ -188,8 +195,8 @@ RUN set -eux \
  && rm -rf node_modules/sqlite3/deps node_modules/sqlite3/src node_modules/sqlite3/binding.gyp \
  && node -e "require('sqlite3');require('express');require('sequelize');require('axios');require('nodemailer');require('socket.io');require('openid-client')" \
  && mkdir -p /out/licenses \
- && find node_modules -maxdepth 5 -type f \( -iname 'LICEN[CS]E*' -o -iname 'NOTICE*' -o -iname 'COPYING*' \) > /tmp/lics \
- && while read -r f; do install -D -m 0444 "${f}" "/out/licenses/${f#node_modules/}"; done < /tmp/lics \
+ && find node_modules -type f \( -iname 'LICEN[CS]E*' -o -iname 'NOTICE*' -o -iname 'COPYING*' \) > /tmp/lics \
+ && while read -r f; do install -D -m 0444 "${f}" "/out/licenses/${f#node_modules/}" || { echo "cannot copy licence file ${f}" >&2; exit 1; }; done < /tmp/lics \
  && test -s /tmp/lics
 
 # ---- assemble everything the runtime copies ----
@@ -221,7 +228,7 @@ RUN set -eux \
  && test -f /out/app/dist-server/index.js && test -f /out/app/client/dist/index.html \
  && test ! -e /out/app/node_modules/tar && test ! -e /out/app/node_modules/prebuild-install
 
-FROM dhi.io/node:24.22.3-debian13@sha256:73eb652b17236626a4707e4377871645e7891ea67c8886f5a7cc5efa09e605f8
+FROM dhi.io/node:24.24.0-debian13@sha256:d2d8b4a8cf9b669d1cdff930d1d3d0eebfbeb611458ec3132be2667bcc9ef274
 ARG APP_VERSION
 ARG APP_COMMIT
 LABEL org.opencontainers.image.source="https://github.com/D10Scot/audiobookshelf-hardened" \
