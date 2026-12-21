@@ -31,3 +31,6 @@
 ## Deviations from STANDARD.md
 
 None. `hardening.yaml` `exceptions` is empty. The items above marked KD are known gaps and unobserved claims, not exceptions to a checked rule.
+
+| ID | Defect | Evidence (file:line or run URL) | Impact | Status | Since |
+| --- | --- | --- | --- | --- | --- |
