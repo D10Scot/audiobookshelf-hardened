@@ -1,5 +1,5 @@
-// Socket.IO connections against the running server (known-defects KD-001: engine.io and ws are pinned outside what socket.io
-// declares). Speaks Engine.IO v4 / Socket.IO v5 with Node's built-in fetch and WebSocket, so nothing is added to the image.
+// Socket.IO connections against the running server (known-defects KD-015: engine.io and ws are pinned outside what socket.io
+// and socket.io-adapter declare). Speaks Engine.IO v4 / Socket.IO v5 with Node's built-in fetch and WebSocket, so nothing is added to the image.
 // Each case completes the handshake and one 'ping' -> 'pong' event round trip (server/SocketAuthority.js).
 // Run inside the container: docker exec -i <container> node --input-type=module - < tests/socketio.mjs
 import assert from 'node:assert/strict'
@@ -11,8 +11,8 @@ const timeout = () => AbortSignal.timeout(10000)
 
 async function openPolling(path) {
   const url = `http://${host}${path}/?EIO=4&transport=polling`
-  const get = async (u) => {
-    const r = await fetch(u, { signal: timeout() })
+  const get = async (u, signal = timeout()) => {
+    const r = await fetch(u, { signal })
     assert.equal(r.status, 200, `GET ${u}`)
     return (await r.text()).split('\x1e')
   }
@@ -25,8 +25,15 @@ async function openPolling(path) {
     assert.equal(await r.text(), 'ok', `POST ${body}`)
   }
   const expect = async (prefix) => {
-    const packets = await get(session)
-    assert.ok(packets.some((p) => p.startsWith(prefix)), `expected ${prefix}, got ${packets}`)
+    const signal = timeout()
+    const seen = []
+    while (!seen.some((p) => p.startsWith(prefix))) {
+      try {
+        seen.push(...(await get(session, signal)))
+      } catch (cause) {
+        throw new Error(`${path} long-polling: no ${prefix} packet from the server, got [${seen}]`, { cause })
+      }
+    }
   }
   await send('40')
   await expect('40{')
@@ -47,7 +54,7 @@ function openWebSocket(path, query = '') {
     signal.onabort = () => wake()
     for (;;) {
       while (queue.length) if (queue.shift().startsWith(prefix)) return
-      assert.ok(!closed && !signal.aborted, `websocket ${closed ? 'closed' : 'timed out'} waiting for ${prefix}`)
+      assert.ok(!closed && !signal.aborted, `${path} websocket: ${closed ? 'closed' : 'timed out'} waiting for the ${prefix} packet`)
       await new Promise((r) => { wake = r })
     }
   }
