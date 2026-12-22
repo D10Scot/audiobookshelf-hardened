@@ -20,7 +20,7 @@
   `sqlite3` is compiled from source (no prebuilt binary); install scripts of all other dependencies are skipped (`--ignore-scripts`).
 - **Deviations:** see [known-defects.md](known-defects.md). The substantive one is KD-001: the build overlays newer dependency
   versions (including two out-of-range majors) on upstream's lockfile to clear fixable HIGH/CRITICAL advisories. The vulnerability
-  gate does not pass today (KD-012), and FFmpeg and nunicode are not tracked by patch automation (KD-005).
+  gate does not pass today (KD-012), and no patch-automation pull request has been observed for FFmpeg or nunicode (KD-005).
 
 Signing and attestation happen only inside `D10Scot/hardened-images/.github/workflows/publish-image.yml`,
 on GitHub-hosted runners, keyless via GitHub OIDC. This repository can influence the build only

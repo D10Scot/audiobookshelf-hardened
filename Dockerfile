@@ -2,14 +2,12 @@
 # renovate: datasource=github-tags depName=advplyr/audiobookshelf versioning=semver
 ARG APP_VERSION=v2.38.0
 ARG APP_COMMIT=1430c9fc642d586ff91c8d4cbed20aab2c47e473
-# FFmpeg and nunicode have no patch automation: the central preset tracks only APP_VERSION, and the central scan requires exactly
-# one renovate annotation in this file. Bump them by hand (known-defects KD-005).
-# The comment above each such ARG starts with "# renovate:" for checker C08 but deliberately matches no manager or scan pattern.
-# FFmpeg: https://ffmpeg.org/releases/ (stay on 9.x; a new line is a reviewed change).
-# renovate: untracked, bump by hand (depName=FFmpeg/FFmpeg datasource=github-tags)
+# FFmpeg and nunicode are annotated as components (STANDARD 10.2): their update PRs are never automerged.
+# FFmpeg: https://ffmpeg.org/releases/ (stay on 9.x; a new line is a reviewed change). The build checks its signature.
+# renovate: component datasource=github-tags depName=FFmpeg/FFmpeg versioning=regex:^(?<major>9)\.(?<minor>\d+)(\.(?<patch>\d+))?$ extractVersion=^n(?<version>.*)$
 ARG FFMPEG_VERSION=9.1
-# nunicode: change NUNICODE_VERSION and NUNICODE_COMMIT together (KD-011).
-# renovate: untracked, bump by hand (depName=alekseyt/nunicode datasource=bitbucket-tags)
+# nunicode: NUNICODE_VERSION and NUNICODE_COMMIT change together; the line is held at 1.11 (KD-011).
+# renovate: component datasource=bitbucket-tags depName=alekseyt/nunicode versioning=regex:^(?<major>1)\.(?<minor>11)(\.(?<patch>\d+))?$
 ARG NUNICODE_VERSION=1.11
 ARG NUNICODE_COMMIT=2154642bf208e8f238e9a809f5b457c96903dde2
 

@@ -37,3 +37,6 @@ egress:
     - {host: bitbucket.org, reason: "nunicode source (commit verified against NUNICODE_COMMIT)"}
 build_bases: []
 exceptions: []
+scan:
+  not_installed:
+    - {path: package-lock.json, replaced_by: lock/package-lock.json, reason: "the build installs from the committed overlay lockfile (KD-001); upstream's file is only hash-checked and compared, never installed"}

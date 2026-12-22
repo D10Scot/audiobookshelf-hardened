@@ -54,15 +54,13 @@ Verify before running: [docs/VERIFY.md](docs/VERIFY.md).
 
 ## How patches arrive
 
-**Patch automation is inactive today:** the central self-hosted Renovate is in dry run, so no update pull request is opened.
-
-Once it is active (shared preset `renovate/image.json`), it is intended to open pull requests for base digests, the upstream
-version and GitHub Actions. Base digest bumps (no release-age wait for Docker Hardened Images) would automerge once the required
-checks are green. Three things do not arrive automatically:
+The central self-hosted Renovate, with the shared preset `renovate/image.json`, is intended to open pull requests for base
+digests, the upstream version, FFmpeg, nunicode and GitHub Actions. None has been observed for this repository yet. Base digest
+bumps (no release-age wait for Docker Hardened Images) would automerge once the required checks are green; FFmpeg and nunicode
+bumps always wait for review. Two things do not arrive automatically:
 
 - **Upstream app versions.** Every bump fails the build until someone runs `scripts/gen-lock.sh` and commits `lock/`
   (known-defects KD-001). Security fixes often arrive as minor releases, which also wait for review (KD-009).
-- **FFmpeg and nunicode.** Nothing tracks them; they are bumped by hand (KD-005).
 - **The dependency overlay** in `overrides.json`, edited by hand when a scan names a newly vulnerable package (KD-013).
 
 A weekly rebuild and rescan of published images is designed to report gaps; nothing is published yet.
