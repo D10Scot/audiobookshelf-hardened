@@ -46,6 +46,9 @@ const { Sequelize, DataTypes } = require('sequelize');
 })().catch((e) => { console.error(e); process.exit(1); });
 "
 
+echo "== socket.io: handshake and event round trip over long-polling, websocket and the upgrade (engine.io and ws overrides)"
+docker exec -i "${CONTAINER}" node --input-type=module - < "$(dirname "$0")/socketio.mjs"
+
 echo "== ffmpeg: encoders the server needs, webp cover, aac stream, ffprobe, concat/hls muxers"
 FF=/usr/local/bin/ffmpeg
 FP=/usr/local/bin/ffprobe
