@@ -1,5 +1,4 @@
-// Socket.IO connections against the running server (known-defects KD-015: engine.io and ws are pinned outside what socket.io
-// and socket.io-adapter declare). Speaks Engine.IO v4 / Socket.IO v5 with Node's built-in fetch and WebSocket, so nothing is added to the image.
+// Socket.IO connections against the running server (known-defects KD-015: the Socket.IO stack is newer than upstream's lock). Speaks Engine.IO v4 / Socket.IO v5 with Node's built-in fetch and WebSocket, so nothing is added to the image.
 // Each case completes the handshake and one 'ping' -> 'pong' event round trip (server/SocketAuthority.js).
 // Run inside the container: docker exec -i <container> node --input-type=module - < tests/socketio.mjs
 import assert from 'node:assert/strict'
