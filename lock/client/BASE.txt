@@ -1,0 +1,4 @@
+# sha256 of upstream's client files this lock was generated from; the build refuses to use lock/client/ if upstream's differ
+853502ea52aee00355862138928a50a83cf435cb86ac38b6554786beedd7f28f  package.json
+cb58b6c70a559e642276ecb1db88d62cdfe2a00801911307b881b66141ff0763  pnpm-lock.yaml
+9fe042b509875c7c79c4e00fdcce87ac78e7de0c8c5bd4f50b17c4aa7caecb9e  pnpm-workspace.yaml
