@@ -1,7 +1,7 @@
 #!/bin/sh
 # Extra probes, run by the central smoke job against the already-running hardened container
 # (read-only rootfs, cap_drop ALL, no-new-privileges, uid 99:100). Evidence for the dependency jumps, the
-# self-built ffmpeg, the system-SQLite add-on and the nunicode extension.
+# self-built ffmpeg, the system-SQLite add-on, the nunicode extension, the web client, the shipped source and what the server loaded.
 set -eu
 X="docker exec ${CONTAINER}"
 
@@ -63,20 +63,48 @@ MUX=$($X $FF -hide_banner -muxers)
 for m in hls mp4 ipod ffmetadata; do echo "${MUX}" | grep -qE "^ [A-Z. ]+ ${m} " || { echo "ffmpeg lacks muxer ${m}" >&2; exit 1; }; done
 $X $FF -version | head -1
 
-echo "== CVE-2024-4367 mitigation: the PDF reader bundle passes isEvalSupported:false to pdf.js"
-$X node -e "
-const fs = require('fs'), path = require('path');
-const d = '/app/client/dist/_nuxt';
-const hit = fs.readdirSync(d).filter((f) => f.endsWith('.js')).filter((f) => /isEvalSupported:(!1|false)/.test(fs.readFileSync(path.join(d, f), 'utf8')));
-if (!hit.length) { console.error('no client chunk sets isEvalSupported:false (UD-003 mitigation missing)'); process.exit(1); }
-console.log('isEvalSupported:false in', hit.join(' '));
-"
-
-echo "== provenance files shipped"
+echo "== web client: the release the server pins, served under /audiobookshelf, pdf.js past CVE-2024-4367 (fixed in 4.2.67)"
 $X node -e "
 const fs = require('fs');
-for (const f of ['LICENSE', 'SOURCE.md', 'third-party/ffmpeg/COPYING.LGPLv2.1', 'third-party/ffmpeg/build-configuration.txt', 'dependency-overlay/lock-changes.txt'])
-  if (!fs.existsSync('/usr/share/doc/audiobookshelf/' + f)) { console.error('missing ' + f); process.exit(1); }
-if (fs.existsSync('/app/node_modules/tar') || fs.existsSync('/app/node_modules/prebuild-install')) { console.error('install-only packages shipped'); process.exit(1); }
+const fail = (m) => { console.error('GATE smoke-client: ' + m); process.exit(1); };
+const want = require('/app/package.json').clientReactRelease, got = 'v' + JSON.parse(fs.readFileSync('/app/client-react/package.json')).version;
+if (got !== want) fail('web client is ' + got + ', the server pins ' + want);
+const m = /pdfjsVersion = (\\d+)\\.(\\d+)\\.(\\d+)/.exec(fs.readFileSync('/app/client-react/public/vendor/pdfjs/pdf.mjs', 'utf8'));
+if (!m) fail('no pdf.js version found in the vendored file');
+const [a, b, c] = m.slice(1).map(Number);
+if (a < 4 || (a === 4 && (b < 2 || (b === 2 && c < 67)))) fail('vendored pdf.js is ' + m[0] + ', older than 4.2.67');
+(async () => {
+  const base = 'http://127.0.0.1:' + process.env.PORT + '/audiobookshelf';
+  const page = await fetch(base + '/login', { signal: AbortSignal.timeout(20000) });
+  const html = await page.text();
+  if (page.status !== 200) fail('GET /audiobookshelf/login returned ' + page.status);
+  const asset = /\/audiobookshelf\/_next\/static\/[^\"' ]+\\.js/.exec(html);
+  if (!asset) fail('the login page references no script under /audiobookshelf/_next/static/');
+  const js = await fetch('http://127.0.0.1:' + process.env.PORT + asset[0], { signal: AbortSignal.timeout(20000) });
+  if (js.status !== 200) fail('GET ' + asset[0] + ' returned ' + js.status);
+  console.log('web client', got, m[0], 'login page and', asset[0], 'served');
+})().catch((e) => fail(String(e)));
 "
+
+echo "== provenance and corresponding source shipped"
+$X node -e "
+const fs = require('fs'), crypto = require('crypto');
+const fail = (m) => { console.error('GATE smoke-source: ' + m); process.exit(1); };
+const doc = '/usr/share/doc/audiobookshelf/';
+for (const f of ['LICENSE', 'SOURCE.md', 'third-party/ffmpeg/COPYING.LGPLv2.1', 'third-party/ffmpeg/build-configuration.txt', 'dependency-overlay/lock-changes.txt', 'source/SHA256SUMS'])
+  if (!fs.existsSync(doc + f)) fail('missing ' + f);
+const listed = new Map(fs.readFileSync(doc + 'source/SHA256SUMS', 'utf8').trim().split('\\n').map((l) => l.split(/ +/).reverse()));
+for (const want of [/^audiobookshelf-[0-9a-f]{40}\\.tar\\.gz\$/, /^audiobookshelf-client-react-[0-9a-f]{40}\\.tar\\.gz\$/, /^foliate-js-[0-9a-f]{40}\\.tar\\.gz\$/, /^ffmpeg-[0-9.]+\\.tar\\.xz\$/, /^audiobookshelf-hardened-recipe\\.tar\\.gz\$/])
+  if (![...listed.keys()].some((n) => want.test(n))) fail('no source archive matching ' + want);
+for (const [name, sum] of listed) {
+  if (!fs.existsSync(doc + 'source/' + name)) fail('missing source archive ' + name);
+  if (crypto.createHash('sha256').update(fs.readFileSync(doc + 'source/' + name)).digest('hex') !== sum) fail('source archive ' + name + ' does not match SHA256SUMS');
+  console.log('source', name, fs.statSync(doc + 'source/' + name).size);
+}
+if (fs.existsSync('/app/node_modules/tar') || fs.existsSync('/app/node_modules/prebuild-install')) fail('install-only packages shipped');
+"
+
+# Last: it opens the server's inspector, which stays open until the container is removed.
+echo "== versions loaded inside the server process"
+docker exec -i "${CONTAINER}" node --input-type=module - < "$(dirname "$0")/server-versions.mjs"
 echo "smoke.sh ok"
