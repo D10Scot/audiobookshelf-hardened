@@ -4,8 +4,8 @@
 - **SLSA claim:** Designed for L3, not observed: no image has been published and verified yet.
 - **Image:** `ghcr.io/d10scot/audiobookshelf`
 
-Hardened, rebuilt-from-source packaging of [audiobookshelf](https://github.com/audiobookshelf/audiobookshelf) v3.0.1 and its web client
-[audiobookshelf-client-react](https://github.com/audiobookshelf/audiobookshelf-client-react) v1.1.0, built by the
+Hardened, rebuilt-from-source packaging of [audiobookshelf](https://github.com/audiobookshelf/audiobookshelf) 3.x and its web client
+[audiobookshelf-client-react](https://github.com/audiobookshelf/audiobookshelf-client-react) (versions pinned in the Dockerfile), built by the
 central pipeline in [D10Scot/hardened-images](https://github.com/D10Scot/hardened-images).
 Runs as `99:100` on a read-only root filesystem with all capabilities dropped, on the Docker Hardened Images Node 24
 runtime (no shell, no package manager, no npm). ffmpeg is built from its GPG-verified release tarball.
@@ -62,9 +62,10 @@ Verify before running: [docs/VERIFY.md](docs/VERIFY.md).
 
 ## Behind a reverse proxy
 
-- A proxy that sends `X-Forwarded-Host` or `X-Forwarded-Proto` with a repeated, comma-separated value breaks web login: the web
-  client fails with `ERR_INVALID_URL`. Send each header once, with a single value. See upstream issue
-  [#5903](https://github.com/advplyr/audiobookshelf/issues/5903); we have not confirmed that it has this cause.
+- Send `X-Forwarded-Host` and `X-Forwarded-Proto` once each, with a single value. With repeated, comma-separated values the web
+  client logs `ERR_INVALID_URL`, and refuses login with `403 Cross-origin request refused` from a browser that sends no
+  `Sec-Fetch-Site` header (browsers leave it out over plain HTTP, except to localhost). Upstream issue
+  [#5903](https://github.com/advplyr/audiobookshelf/issues/5903) may be related; we have not confirmed that.
 - The web client is served under `/audiobookshelf`. Leave `ROUTER_BASE_PATH` unset: the path is fixed when the image is built, and
   with another value the server stops at start because the client cannot be rewritten on a read-only filesystem.
 - The log line `Can't write to /app/client-react/.next/cache, so Next's image and data disk caches are disabled` is expected.
