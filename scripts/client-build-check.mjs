@@ -1,6 +1,6 @@
 // Usage: node client-build-check.mjs <assembled client dir> <base path>
 // Applies the server's base path to the built client now (the runtime root filesystem is read-only), then checks the result
-// and the two vendored files the upstream sync scripts only warn about when they are missing.
+// and the vendored files the upstream sync scripts only warn about when they are missing.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -21,12 +21,23 @@ const left = readdirSync(next, { recursive: true, withFileTypes: true })
   .filter((f) => readFileSync(f, 'utf8').includes(BASE_PATH_PLACEHOLDER))
 if (left.length) fail('client-base-path', `${left.length} files still hold the placeholder, for example ${left[0]}`)
 
-const pdf = join(dir, 'public/vendor/pdfjs/pdf.mjs')
-if (!existsSync(pdf)) fail('client-pdfjs', `${pdf} is missing`)
-const m = /pdfjsVersion = (\d+)\.(\d+)\.(\d+)/.exec(readFileSync(pdf, 'utf8'))
-if (!m) fail('client-pdfjs', `no version found in ${pdf}`)
-const [major, minor, patch] = m.slice(1).map(Number)
-// CVE-2024-4367 is fixed in 4.2.67.
-if (major < 4 || (major === 4 && (minor < 2 || (minor === 2 && patch < 67)))) fail('client-pdfjs', `vendored pdf.js is ${major}.${minor}.${patch}, older than 4.2.67`)
+// Every copy of pdf.js in the build, the worker (which parses the file) included: each version string found must pass, and
+// both vendored files must carry one. CVE-2024-4367 is fixed in 4.2.67.
+const old = ([a, b, c]) => a < 4 || (a === 4 && (b < 2 || (b === 2 && c < 67)))
+const found = new Map()
+for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+  if (!e.isFile() || !/\.(js|cjs|mjs)$/.test(e.name)) continue
+  const file = join(e.parentPath, e.name)
+  for (const m of readFileSync(file, 'utf8').matchAll(/\b(?:pdfjsVersion|workerVersion) *= *["']?(\d+)\.(\d+)\.(\d+)/g)) {
+    const v = m.slice(1).map(Number)
+    if (old(v)) fail('client-pdfjs', `${file} is pdf.js ${v.join('.')}, older than 4.2.67`)
+    found.set(file, v.join('.'))
+  }
+}
+for (const name of ['pdf.mjs', 'pdf.worker.mjs']) {
+  const file = join(dir, 'public/vendor/pdfjs', name)
+  if (!existsSync(file)) fail('client-pdfjs', `${file} is missing`)
+  if (!found.has(file)) fail('client-pdfjs', `no version found in ${file}`)
+}
 if (!existsSync(join(dir, 'public/vendor/unrar/unrar.wasm'))) fail('client-unrar', 'public/vendor/unrar/unrar.wasm is missing')
-console.log(`client build ok: base path ${basePath}, pdf.js ${major}.${minor}.${patch}`)
+console.log(`client build ok: base path ${basePath}, pdf.js ${[...found.values()].join(', ')}`)

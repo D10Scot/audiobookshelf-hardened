@@ -63,7 +63,10 @@ MUX=$($X $FF -hide_banner -muxers)
 for m in hls mp4 ipod ffmetadata; do echo "${MUX}" | grep -qE "^ [A-Z. ]+ ${m} " || { echo "ffmpeg lacks muxer ${m}" >&2; exit 1; }; done
 $X $FF -version | head -1
 
-echo "== domutils 4.1.2, outside htmlparser2 8's ^3 range: OPML, sanitiser and feed parsing through it (KD-001)"
+# domutils 4.1.2 is outside htmlparser2 8's ^3 range (KD-001). Only the htmlparser2.parseFeed and DomUtils calls below run
+# domutils code. The app's OPML import and sanitiser use htmlparser2's parser alone, so those two checks show that they still
+# work beside domutils 4, not that domutils ran.
+echo "== OPML import and sanitiser; htmlparser2's own domutils helpers with domutils 4.1.2"
 $X node -e "
 const fail = (m) => { console.error('GATE smoke-domutils: ' + m); process.exit(1); };
 try {
@@ -75,7 +78,7 @@ try {
   const feed = h.parseFeed('<rss><channel><title>t</title><item><title>i</title></item></channel></rss>');
   const text = h.DomUtils.textContent(h.parseDocument('<a>q<b>r</b></a>'));
   if (!feed || feed.items.length !== 1 || text !== 'qr') fail('htmlparser2 with domutils gave ' + JSON.stringify([feed && feed.items.length, text]));
-  console.log('OPML, sanitiser and feed parsing ok');
+  console.log('OPML import, sanitiser, and htmlparser2 domutils helpers ok');
 } catch (e) { fail(e.stack); }
 "
 
@@ -85,10 +88,13 @@ const fs = require('fs');
 const fail = (m) => { console.error('GATE smoke-client: ' + m); process.exit(1); };
 const want = require('/app/package.json').clientReactRelease, got = 'v' + JSON.parse(fs.readFileSync('/app/client-react/package.json')).version;
 if (got !== want) fail('web client is ' + got + ', the server pins ' + want);
-const m = /pdfjsVersion = (\\d+)\\.(\\d+)\\.(\\d+)/.exec(fs.readFileSync('/app/client-react/public/vendor/pdfjs/pdf.mjs', 'utf8'));
-if (!m) fail('no pdf.js version found in the vendored file');
-const [a, b, c] = m.slice(1).map(Number);
-if (a < 4 || (a === 4 && (b < 2 || (b === 2 && c < 67)))) fail('vendored pdf.js is ' + m[0] + ', older than 4.2.67');
+const versions = ['pdf.mjs', 'pdf.worker.mjs'].map((name) => {
+  const m = /pdfjsVersion = (\\d+)\\.(\\d+)\\.(\\d+)/.exec(fs.readFileSync('/app/client-react/public/vendor/pdfjs/' + name, 'utf8'));
+  if (!m) fail('no pdf.js version found in the vendored ' + name);
+  const [a, b, c] = m.slice(1).map(Number);
+  if (a < 4 || (a === 4 && (b < 2 || (b === 2 && c < 67)))) fail('vendored ' + name + ' is ' + m[0] + ', older than 4.2.67');
+  return name + ' ' + a + '.' + b + '.' + c;
+});
 (async () => {
   const base = 'http://127.0.0.1:' + process.env.PORT + '/audiobookshelf';
   const page = await fetch(base + '/login', { signal: AbortSignal.timeout(20000) });
@@ -98,7 +104,7 @@ if (a < 4 || (a === 4 && (b < 2 || (b === 2 && c < 67)))) fail('vendored pdf.js 
   if (!asset) fail('the login page references no script under /audiobookshelf/_next/static/');
   const js = await fetch('http://127.0.0.1:' + process.env.PORT + asset[0], { signal: AbortSignal.timeout(20000) });
   if (js.status !== 200) fail('GET ' + asset[0] + ' returned ' + js.status);
-  console.log('web client', got, m[0], 'login page and', asset[0], 'served');
+  console.log('web client', got, versions.join(', '), 'login page and', asset[0], 'served');
 })().catch((e) => fail(String(e)));
 "
 

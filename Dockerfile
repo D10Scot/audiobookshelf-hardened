@@ -239,7 +239,8 @@ RUN set -eux \
  && mkdir -p /out/licenses \
  && find node_modules -type f \( -iname 'LICEN[CS]E*' -o -iname 'NOTICE*' -o -iname 'COPYING*' \) > /tmp/lics \
  && while read -r f; do install -D -m 0444 "${f}" "/out/licenses/${f#node_modules/}" || { echo "cannot copy licence file ${f}" >&2; exit 1; }; done < /tmp/lics \
- && test -s /tmp/lics
+ && test -s /tmp/lics \
+ && node /opt/ctx/scripts/check-server-licences.mjs node_modules /out/licenses
 
 # ---- our build recipe, with every lockfile, as one archive (kept packed so scanners do not read it as installed software) ----
 FROM base AS recipe
