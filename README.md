@@ -13,6 +13,9 @@ runtime (no shell, no package manager, no npm). ffmpeg is built from its GPG-ver
 ## Before you upgrade from 2.x
 
 - **Back up `/config` first** (and keep the old image digest), so you can go back.
+- **`/config` must be owned by `99:100`** (and `/metadata` writable by it). Otherwise v3 exits at start with
+  `Database connection failed`.
+- **Create the first admin account before you expose the server.** A new install lets whoever reaches it first create that account.
 - **The old permanent API tokens are gone.** Scripts and integrations that used a user's token need an API key.
 - Version 3 replaces the web client. Mobile apps, OpenID sign-in, a real reverse proxy and a real library have not been
   tested with this image.
@@ -91,7 +94,7 @@ A weekly rebuild and rescan of published images is designed to report gaps; noth
   unchecksummed downloads in upstream's Dockerfile (nunicode zip, sqlite3 prebuilt) are replaced by source builds.
 - ffmpeg 9.1 is built from the signed release tarball (LGPL, audio and image focused, no libopus or libmp3lame); not the Alpine package.
 - Debian 13 (glibc) DHI Node 24 runtime instead of Alpine; no shell, `npm` or `apk`, and no `tini` (the stop signal is `SIGINT`).
-- Server dependencies are overlaid with newer versions than upstream's lockfile to clear published vulnerabilities, including `axios`
+- Server dependencies are overlaid with newer versions than upstream's lockfile to clear published advisories (for some of them the affected code was not seen to run, KD-001), including `axios`
   0.27 to 0.35 and `nodemailer` 6 to 10 (known-defects KD-001). Upstream's own test suite runs against the result in the build.
   The web client's lockfile moves `domutils` to 4.1.2 (KD-016).
 - Listens on `13378` (upstream: 80) and runs as `99:100`; an existing config volume must be owned by that user.
@@ -108,4 +111,6 @@ and at the commit of this repository that built it, together with every modifica
 in the image). Source archives for the server, the web client, foliate-js and ffmpeg, and this repository's build recipe with its
 lockfiles, are in the image under `source/`. The bundled ffmpeg is LGPL-2.1-or-later (`third-party/ffmpeg/`, with its build configuration and the signed source
 location), libwebp is BSD-3-Clause, SQLite is public domain, nunicode is MIT, and the licence and NOTICE files of every
-installed npm package (server and the client bundle's build tree) are shipped under `third-party/`. This is not legal advice.
+installed server package are shipped under `third-party/` (`pause` and `cookie-signature` as their README, which holds the text),
+with the licence files found in the client's build tree. Some client packages, such as `client-only` and `@next/env`, publish none.
+This is not legal advice.

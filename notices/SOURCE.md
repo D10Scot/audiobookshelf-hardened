@@ -28,7 +28,7 @@ The other npm packages are not copied into the image: the lockfiles give the reg
   The image tag `<version>-<shortsha>` names the commit of that repository that built it.
 - Modifications to upstream, all applied at build time and listed in full:
   1. Dependency overlay: `dependency-overlay/overrides.json` re-pins four direct dependencies (axios, nodemailer, sequelize, socket.io)
-     and adds npm `overrides` for transitive packages, to clear published vulnerabilities. `dependency-overlay/lock-changes.txt`
+     and adds npm `overrides` for transitive packages, to clear published advisories (known-defects KD-001 says what each does). `dependency-overlay/lock-changes.txt`
      lists every lockfile entry that differs from upstream's.
   2. The `sqlite3` add-on is compiled against the system SQLite (`/opt/sqlite/lib/libsqlite3.so.0`) instead of the SQLite
      amalgamation bundled in the npm package. The packages sqlite3 needs only to install itself (prebuild-install, tar and
