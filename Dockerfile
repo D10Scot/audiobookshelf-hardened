@@ -163,7 +163,7 @@ ENV PATH=/opt/pnpm/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/u
 WORKDIR /client
 COPY --from=src /src/package.json /tmp/server-package.json
 COPY lock/client/ /opt/ctx/client-lock/
-COPY scripts/check-client-lock.mjs scripts/client-build-check.mjs /opt/ctx/
+COPY scripts/check-client-lock.mjs scripts/client-build-check.mjs scripts/check-sri.mjs /opt/ctx/
 RUN set -eux \
  && git clone --depth 1 --branch "${CLIENT_VERSION}" https://github.com/audiobookshelf/audiobookshelf-client-react.git . \
  && { test "$(git rev-parse HEAD)" = "${CLIENT_COMMIT}" \
@@ -183,11 +183,11 @@ RUN set -eux \
 # install uses, so the archive cannot drift from what is built.
 RUN set -eux \
  && line="$(grep -m1 -F 'tarball: https://codeload.github.com/audiobookshelf/foliate-js/' pnpm-lock.yaml)" \
- && url="$(sed -n 's/.*tarball: \([^},]*\).*/\1/p' <<<"${line}")" \
- && sri="$(sed -n 's/.*integrity: \(sha512-[^,}]*\).*/\1/p' <<<"${line}")" \
+ && url="$(printf '%s\n' "${line}" | sed -n 's/.*tarball: \([^},]*\).*/\1/p' )" \
+ && sri="$(printf '%s\n' "${line}" | sed -n 's/.*integrity: \(sha512-[^,}]*\).*/\1/p' )" \
  && file="/out/source/foliate-js-${url##*/}.tar.gz" \
  && curl -fsSL -o "${file}" "${url}" \
- && node -e 'const [f, want] = process.argv.slice(1); const got = "sha512-" + require("crypto").createHash("sha512").update(require("fs").readFileSync(f)).digest("base64"); if (got !== want) { console.error(`GATE source-foliate: ${f} is ${got}, the lockfile says ${want}`); process.exit(1) }' "${file}" "${sri}"
+ && node /opt/ctx/check-sri.mjs source-foliate "${file}" "${sri}"
 RUN set -eux \
  && want="$(node -p "require('/client/package.json').packageManager.split('+')[0]")" \
  && got="pnpm@$(pnpm --version)" \
@@ -291,8 +291,7 @@ RUN set -eux \
  && mkdir -p /out/dirs/config /out/dirs/metadata /out/dirs/audiobooks /out/dirs/podcasts \
  && test -f /out/app/dist-server/index.js && test -f /out/app/client-react/.next/BUILD_ID \
  && test ! -e /out/app/node_modules/tar && test ! -e /out/app/node_modules/prebuild-install \
- && bash /opt/ctx/check-sources.sh /out/doc/source "${APP_COMMIT}" "${CLIENT_COMMIT}" "${FFMPEG_VERSION}" \
- && (cd /out/doc/source && sha256sum -- *.tar.* > SHA256SUMS && cat SHA256SUMS)
+ && bash /opt/ctx/check-sources.sh /out/doc/source "${APP_COMMIT}" "${CLIENT_COMMIT}" "${FFMPEG_VERSION}"
 
 FROM dhi.io/node:24.24.0-debian13@sha256:1358b5eba9e6a28d22b27370b7c32ca2a8f5fe83879445978801405a5616d9dd
 ARG APP_VERSION

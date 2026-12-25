@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build stage: fail unless every corresponding-source archive is present and holds what its name says.
+# Build stage: fail unless every corresponding-source archive is present and holds what its name says, then write SHA256SUMS.
 # Usage: check-sources.sh <dir> <app commit> <client commit> <ffmpeg version>
 set -euo pipefail
 dir="$1"
@@ -18,4 +18,8 @@ foliate=("${dir}"/foliate-js-*.tar.gz)
 need "$(basename "${foliate[0]}")" package.json pdf.js
 need "ffmpeg-$4.tar.xz" configure libavcodec/avcodec.h
 need audiobookshelf-hardened-recipe.tar.gz Dockerfile overrides.json lock/package-lock.json lock/client/pnpm-lock.yaml lock/pnpm/package-lock.json
+# The runtime image has no shell or sha256sum; tests/smoke.sh checks the shipped files against this list.
+cd "${dir}"
+sha256sum -- *.tar.* > SHA256SUMS
+cat SHA256SUMS
 echo "source archives ok"
