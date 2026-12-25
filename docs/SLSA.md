@@ -1,15 +1,16 @@
 # SLSA statement
 
-- **Mode:** S (source build). Upstream [advplyr/audiobookshelf](https://github.com/advplyr/audiobookshelf) is public GPL-3.0 source with
+- **Mode:** S (source build). Upstream [audiobookshelf](https://github.com/audiobookshelf/audiobookshelf) and its web client are public GPL-3.0 source with
   integrity-locked npm lockfiles. DHI has no audiobookshelf image (Mode W impossible; the research note records the 404s).
   Mode R (repackaging upstream's image) is strictly weaker and inherits an unpinned Alpine runtime with a shell, `apk` and root,
   an unchecksummed nunicode download, an unverified `sqlite3` prebuilt binary and an unsigned buildx provenance with no SBOM.
 - **SLSA claim:** Designed for L3, not observed: no image has been published and verified yet.
   Publishing runs only from `main`, so nothing is observable until the first pull request merges.
-- **Upstream assurance (observed 2026-11-30):**
-  - The `v2.38.0` tag is annotated and unsigned, the release commit is unsigned, there are no release assets, and the upstream image
-    carries unsigned buildx provenance only (no SBOM, no cosign signature, no GitHub attestation). Source integrity is therefore
-    "pinned commit" (`APP_COMMIT`, the peeled commit of the tag; the build fails if the tag stops resolving to it). Upstream makes no SLSA claim.
+- **Upstream assurance (observed 2026-12-25):**
+  - The server tag `v3.0.1` and the client tag `v1.1.0` are annotated and unsigned, and both release commits are unsigned. The server
+    release has no assets; the client release has a prebuilt runtime archive, which this build does not use. The upstream image
+    has buildx provenance and no SBOM attestation. Source integrity is therefore "pinned commit" (`APP_COMMIT`, `CLIENT_COMMIT`;
+    the build fails if a tag stops resolving to its commit). Upstream makes no SLSA claim.
   - DHI base images (node runtime, node `-dev`, buildpack-deps `-dev`) are checked on every build against their SLSA Build L3
     provenance and VSA (`verify-bases` job summary).
   - ffmpeg is built from the release tarball, whose detached signature is verified against the FFmpeg release signing key
@@ -18,9 +19,12 @@
 - **Build inputs beyond the lockfile:** the Node headers tarball (`ADD --checksum`), the ffmpeg tarball (GPG), the nunicode commit,
   and the libraries that already ship in the digest-pinned DHI `buildpack-deps` image (`libsqlite3`, `libwebp`, `libsharpyuv`).
   `sqlite3` is compiled from source (no prebuilt binary); install scripts of all other dependencies are skipped (`--ignore-scripts`).
+  pnpm, which installs the web client, comes from the committed `lock/pnpm/package-lock.json`, its per-architecture binary included;
+  only its own script that links that binary is run. The foliate-js source archive is checked against the sha512 in the client
+  lockfile. The client build (`next build`) runs with networking off.
 - **Deviations:** see [known-defects.md](known-defects.md). The substantive one is KD-001: the build overlays newer dependency
-  versions (including two out-of-range majors) on upstream's lockfile to clear fixable HIGH/CRITICAL advisories. The vulnerability
-  gate does not pass today (KD-012), and no patch-automation pull request has been observed for FFmpeg or nunicode (KD-005).
+  versions (including out-of-range majors) on upstream's lockfile to clear fixable HIGH/CRITICAL advisories, and KD-016 does the
+  same for one package of the web client. No patch-automation pull request has been observed (KD-005).
 
 Signing and attestation happen only inside `D10Scot/hardened-images/.github/workflows/publish-image.yml`,
 on GitHub-hosted runners, keyless via GitHub OIDC. This repository can influence the build only

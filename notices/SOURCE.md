@@ -3,10 +3,26 @@
 This image redistributes audiobookshelf, licensed GPL-3.0-only (`LICENSE` in this directory), and other components under the
 licences in `third-party/`. This file tells you where the source for everything in the image is. It is not legal advice.
 
-## audiobookshelf (GPL-3.0)
+## Source archives in this image
 
-- Upstream source: <https://github.com/advplyr/audiobookshelf>, tag in the `org.opencontainers.image.version` label, commit in
-  the `org.opencontainers.image.revision` label (the build fails unless the tag resolves to that commit).
+The `source/` directory next to this file holds, with their sha256 in `source/SHA256SUMS`:
+
+| File | Content |
+| --- | --- |
+| `audiobookshelf-<commit>.tar.gz` | the server, as committed upstream (v3.0.1, `a77c777f792148efb6cca180c3dae3c80e61677b`) |
+| `audiobookshelf-client-react-<commit>.tar.gz` | the web client, as committed upstream (v1.1.0, `7ee3752f79597c6b914b8f5b19965d574953a01e`) |
+| `foliate-js-<commit>.tar.gz` | the web reader library the client bundles, at the commit its lockfile names |
+| `ffmpeg-<version>.tar.xz` and `.asc` | the signed FFmpeg release the binaries are built from |
+| `audiobookshelf-hardened-recipe.tar.gz` | our Dockerfile, scripts, dependency overlay and lockfiles, including both changed lockfiles |
+
+The other npm packages are not copied into the image: the lockfiles give the registry URL and sha512 of each one.
+
+## audiobookshelf server and web client (GPL-3.0)
+
+- Upstream sources: <https://github.com/audiobookshelf/audiobookshelf> (tag in the `org.opencontainers.image.version` label,
+  commit in the `org.opencontainers.image.revision` label) and
+  <https://github.com/audiobookshelf/audiobookshelf-client-react> (v1.1.0). The build fails unless each tag resolves to its commit,
+  and unless the client is the release the server pins.
 - Packaging and the exact build recipe (Dockerfile, scripts, dependency overlay): <https://github.com/D10Scot/audiobookshelf-hardened>.
   The image tag `<version>-<shortsha>` names the commit of that repository that built it.
 - Modifications to upstream, all applied at build time and listed in full:
@@ -16,12 +32,13 @@ licences in `third-party/`. This file tells you where the source for everything 
   2. The `sqlite3` add-on is compiled against the system SQLite (`/opt/sqlite/lib/libsqlite3.so.0`) instead of the SQLite
      amalgamation bundled in the npm package. The packages sqlite3 needs only to install itself (prebuild-install, tar and
      their dependencies) are removed from `node_modules`.
-  3. Compiled output: `dist-server` is upstream's own `tsc` build; `client/dist` is upstream's own `nuxt generate`. Upstream's test
+  3. The web client's `pnpm-lock.yaml` is replaced by `lock/client/pnpm-lock.yaml`: `domutils` 4.1.2, `dom-serializer` 3.2.0
+     and `entities` 9.0.0 instead of the earlier releases. The server `package.json` and `package-lock.json` are replaced by the
+     committed `lock/` files, which are upstream's plus the overlay.
+  4. Compiled output: `dist-server` is upstream's own `tsc` build, and `client-react` is upstream's own `next build` and
+     `assemble-runtime`. The base path `/audiobookshelf` is written into the built client at image build time. Upstream's test
      output (`dist-server/test`) is not shipped.
-  4. `client/components/readers/PdfReader.vue` is edited at build time (one line added in two places: `isEvalSupported: false`)
-     to disable pdf.js's eval path (CVE-2024-4367). The dependency overlay also replaces the server `package.json` and
-     `package-lock.json` with the committed `lock/` files, which are upstream's plus the overlay.
-  No other upstream source file is edited.
+  No upstream source file is edited.
 - Defaults changed by environment only: `PORT=13378` (upstream image: 80), `SOURCE=docker`.
 
 ## ffmpeg and ffprobe (LGPL-2.1-or-later)

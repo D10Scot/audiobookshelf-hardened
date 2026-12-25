@@ -4,10 +4,18 @@
 - **SLSA claim:** Designed for L3, not observed: no image has been published and verified yet.
 - **Image:** `ghcr.io/d10scot/audiobookshelf`
 
-Hardened, rebuilt-from-source packaging of [advplyr/audiobookshelf](https://github.com/advplyr/audiobookshelf), built by the
+Hardened, rebuilt-from-source packaging of [audiobookshelf](https://github.com/audiobookshelf/audiobookshelf) v3.0.1 and its web client
+[audiobookshelf-client-react](https://github.com/audiobookshelf/audiobookshelf-client-react) v1.1.0, built by the
 central pipeline in [D10Scot/hardened-images](https://github.com/D10Scot/hardened-images).
 Runs as `99:100` on a read-only root filesystem with all capabilities dropped, on the Docker Hardened Images Node 24
 runtime (no shell, no package manager, no npm). ffmpeg is built from its GPG-verified release tarball.
+
+## Before you upgrade from 2.x
+
+- **Back up `/config` first** (and keep the old image digest), so you can go back.
+- **The old permanent API tokens are gone.** Scripts and integrations that used a user's token need an API key.
+- Version 3 replaces the web client. Mobile apps, OpenID sign-in, a real reverse proxy and a real library have not been
+  tested with this image.
 
 ## Run
 
@@ -52,27 +60,39 @@ volumes:
 The media mounts are read-write on purpose: the server embeds metadata into audio files, accepts uploads and downloads podcasts.
 Verify before running: [docs/VERIFY.md](docs/VERIFY.md).
 
+## Behind a reverse proxy
+
+- A proxy that sends `X-Forwarded-Host` or `X-Forwarded-Proto` with a repeated, comma-separated value breaks web login: the web
+  client fails with `ERR_INVALID_URL`. Send each header once, with a single value. See upstream issue
+  [#5903](https://github.com/advplyr/audiobookshelf/issues/5903); we have not confirmed that it has this cause.
+- The web client is served under `/audiobookshelf`. Leave `ROUTER_BASE_PATH` unset: the path is fixed when the image is built, and
+  with another value the server stops at start because the client cannot be rewritten on a read-only filesystem.
+- The log line `Can't write to /app/client-react/.next/cache, so Next's image and data disk caches are disabled` is expected.
+
 ## How patches arrive
 
 The central self-hosted Renovate, with the shared preset `renovate/image.json`, is intended to open pull requests for base
-digests, the upstream version, FFmpeg, nunicode and GitHub Actions. None has been observed for this repository yet. Base digest
+digests, the upstream version, the web client, FFmpeg, nunicode and GitHub Actions. None has been observed for this repository yet. Base digest
 bumps (no release-age wait for Docker Hardened Images) would automerge once the required checks are green; FFmpeg and nunicode
-bumps always wait for review. Two things do not arrive automatically:
+bumps always wait for review. Three things do not arrive automatically:
 
 - **Upstream app versions.** Every bump fails the build until someone runs `scripts/gen-lock.sh` and commits `lock/`
   (known-defects KD-001). Security fixes often arrive as minor releases, which also wait for review (KD-009).
+- **The web client** must be the release the server pins. A bump needs `scripts/gen-client-lock.sh` and an update to the
+  expected differences in `scripts/check-client-lock.mjs` (KD-016).
 - **The dependency overlay** in `overrides.json`, edited by hand when a scan names a newly vulnerable package (KD-013).
 
 A weekly rebuild and rescan of published images is designed to report gaps; nothing is published yet.
 
 ## Differences from the upstream image
 
-- Built from source at a pinned commit; `sqlite3` is compiled in the build against the system (DHI-patched) SQLite, and the
+- Server and web client are built from source at pinned commits (upstream's image downloads a prebuilt client); `sqlite3` is compiled in the build against the system (DHI-patched) SQLite, and the
   unchecksummed downloads in upstream's Dockerfile (nunicode zip, sqlite3 prebuilt) are replaced by source builds.
 - ffmpeg 9.1 is built from the signed release tarball (LGPL, audio and image focused, no libopus or libmp3lame); not the Alpine package.
 - Debian 13 (glibc) DHI Node 24 runtime instead of Alpine; no shell, `npm` or `apk`, and no `tini` (the stop signal is `SIGINT`).
-- Dependencies are overlaid with newer versions than upstream's lockfile to clear published vulnerabilities, including `axios`
+- Server dependencies are overlaid with newer versions than upstream's lockfile to clear published vulnerabilities, including `axios`
   0.27 to 0.35 and `nodemailer` 6 to 10 (known-defects KD-001). Upstream's own test suite runs against the result in the build.
+  The web client's lockfile moves `domutils` to 4.1.2 (KD-016).
 - Listens on `13378` (upstream: 80) and runs as `99:100`; an existing config volume must be owned by that user.
 - A `HEALTHCHECK` using the bundled Node runtime probes `/healthcheck`.
 
@@ -80,10 +100,11 @@ A weekly rebuild and rescan of published images is designed to report gaps; noth
 
 The packaging in this repository is GPL-3.0 licensed ([LICENSE](LICENSE)), matching upstream.
 
-Upstream [advplyr/audiobookshelf](https://github.com/advplyr/audiobookshelf) is GPL-3.0-only. Redistributing the image carries
+Upstream [audiobookshelf](https://github.com/audiobookshelf/audiobookshelf) and its web client are GPL-3.0-only. Redistributing the image carries
 the GPL's obligation to give recipients the licence and the Corresponding Source. This image carries the licence text and a source
 statement in `/usr/share/doc/audiobookshelf/` (`LICENSE`, `SOURCE.md`) and points, through its labels and tags, at the upstream commit
 and at the commit of this repository that built it, together with every modification (the dependency overlay is itself listed
-in the image). The bundled ffmpeg is LGPL-2.1-or-later (`third-party/ffmpeg/`, with its build configuration and the signed source
+in the image). Source archives for the server, the web client, foliate-js and ffmpeg, and this repository's build recipe with its
+lockfiles, are in the image under `source/`. The bundled ffmpeg is LGPL-2.1-or-later (`third-party/ffmpeg/`, with its build configuration and the signed source
 location), libwebp is BSD-3-Clause, SQLite is public domain, nunicode is MIT, and the licence and NOTICE files of every
 installed npm package (server and the client bundle's build tree) are shipped under `third-party/`. This is not legal advice.
