@@ -5,7 +5,7 @@
 // - every entry is the registry.npmjs.org tarball of its own name and version, with a sha512 integrity;
 // - the root entry is upstream's with the overlay's direct re-pins, and nothing else;
 // - every declared dependency still resolves, to a version inside its declared range unless the overlay pins that name;
-// - no entry that production reaches is marked dev, so `npm ci --omit=dev` cannot drop it;
+// - no entry that production reaches is marked dev or optional, so `npm ci --omit=dev --omit=optional` cannot drop it;
 // - every overlay pin is realised.
 // It cannot check offline that a changed entry's `dependencies` are what the registry says for that version: that stays a
 // review of the lock diff. Needs npm on PATH (for its bundled semver).
@@ -121,7 +121,10 @@ while (walk.length) {
   // optional edges are left out: the production install omits them (`--omit=optional`)
   for (const [name, , optional] of edges(key)) { const to = optional ? null : resolve(key, name); if (to) walk.push(to) }
 }
-for (const key of prod) if (newPk[key].dev || newPk[key].devOptional) bad('dev-flag', `${key} is reached by production dependencies but marked dev`)
+for (const key of prod) {
+  const flag = ['dev', 'devOptional', 'optional'].find((f) => newPk[key][f])
+  if (flag) bad('dev-flag', `${key} is reached by production dependencies but marked ${flag}`)
+}
 
 for (const [name, version] of Object.entries(pins)) {
   const entries = keys.filter((k) => nameOf(k) === name)
