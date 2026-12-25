@@ -63,6 +63,22 @@ MUX=$($X $FF -hide_banner -muxers)
 for m in hls mp4 ipod ffmetadata; do echo "${MUX}" | grep -qE "^ [A-Z. ]+ ${m} " || { echo "ffmpeg lacks muxer ${m}" >&2; exit 1; }; done
 $X $FF -version | head -1
 
+echo "== domutils 4.1.2, outside htmlparser2 8's ^3 range: OPML, sanitiser and feed parsing through it (KD-001)"
+$X node -e "
+const fail = (m) => { console.error('GATE smoke-domutils: ' + m); process.exit(1); };
+try {
+  const opml = require('/app/dist-server/server/utils/parsers/parseOPML').parse('<opml><body><outline type=\\\"rss\\\" text=\\\"a\\\" xmlUrl=\\\"http://example.invalid/f\\\"/></body></opml>');
+  if (opml.length !== 1) fail('OPML import gave ' + opml.length + ' feeds');
+  const clean = require('/app/dist-server/server/utils/htmlSanitizer').sanitize('<p>x<script>y</script></p>');
+  if (clean !== '<p>x</p>') fail('the sanitiser returned ' + clean);
+  const h = require('/app/node_modules/htmlparser2');
+  const feed = h.parseFeed('<rss><channel><title>t</title><item><title>i</title></item></channel></rss>');
+  const text = h.DomUtils.textContent(h.parseDocument('<a>q<b>r</b></a>'));
+  if (!feed || feed.items.length !== 1 || text !== 'qr') fail('htmlparser2 with domutils gave ' + JSON.stringify([feed && feed.items.length, text]));
+  console.log('OPML, sanitiser and feed parsing ok');
+} catch (e) { fail(e.stack); }
+"
+
 echo "== web client: the release the server pins, served under /audiobookshelf, pdf.js past CVE-2024-4367 (fixed in 4.2.67)"
 $X node -e "
 const fs = require('fs');
