@@ -14,8 +14,9 @@ runtime (no shell, no package manager, no npm). ffmpeg is built from its GPG-ver
 
 - **Back up `/config` first** (and keep the old image digest), so you can go back.
 - **`/config` and `/metadata` must be owned by `99:100`.** Upstream's image runs as root, so before upgrading run
-  `chown -R 99:100` on both. Otherwise v3 exits at start: with a root-owned `/config` it reports a database error, with a root-owned
-  `/metadata` a permission error on `/metadata/streams`.
+  `chown -R 99:100` on both. Otherwise v3 does not work properly. With a root-owned `/config` it exits at start with a database
+  error. With a root-owned `/metadata` it may start and look healthy but cannot write there, or, if the folder is empty, repeat a
+  permission error without stopping and fill the container log.
 - **Create the first admin account before you expose the server.** A new install lets whoever reaches it first create that account.
 - **The old permanent API tokens are gone.** Scripts and integrations that used a user's token need an API key.
 - Version 3 replaces the web client. Mobile apps, OpenID sign-in, a real reverse proxy and a real library have not been
