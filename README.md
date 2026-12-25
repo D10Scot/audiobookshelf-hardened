@@ -13,8 +13,8 @@ runtime (no shell, no package manager, no npm). ffmpeg is built from its GPG-ver
 ## Before you upgrade from 2.x
 
 - **Back up `/config` first** (and keep the old image digest), so you can go back.
-- **`/config` must be owned by `99:100`** (and `/metadata` writable by it). Otherwise v3 exits at start with
-  `Database connection failed`.
+- **`/config` and `/metadata` must be owned by `99:100`.** Upstream's image runs as root, so before upgrading run
+  `chown -R 99:100` on both. Otherwise v3 exits at start with a database error.
 - **Create the first admin account before you expose the server.** A new install lets whoever reaches it first create that account.
 - **The old permanent API tokens are gone.** Scripts and integrations that used a user's token need an API key.
 - Version 3 replaces the web client. Mobile apps, OpenID sign-in, a real reverse proxy and a real library have not been
