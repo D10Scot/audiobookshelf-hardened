@@ -30,7 +30,8 @@ smoke:
     TZ: Etc/UTC
 egress:
   build:
-    - {host: github.com, reason: "git clone of the upstream tag (commit verified against APP_COMMIT)"}
+    - {host: github.com, reason: "git clone of the upstream server and web client tags (commits verified against APP_COMMIT and CLIENT_COMMIT)"}
+    - {host: codeload.github.com, reason: "foliate-js, a git dependency of the web client (sha512 integrity in the client lockfile)"}
     - {host: registry.npmjs.org, reason: "lockfile-pinned npm packages (sha512 integrity verified)"}
     - {host: nodejs.org, reason: "node-gyp headers tarball for compiling sqlite3 (sha256 pinned in the Dockerfile)"}
     - {host: ffmpeg.org, reason: "ffmpeg release tarball and detached signature (GPG-verified against the committed key)"}
