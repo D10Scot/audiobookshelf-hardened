@@ -268,6 +268,8 @@ COPY --from=prod /prod/node_modules /out/app/node_modules
 COPY --from=client /client/dist/client-react /out/app/client-react
 COPY --from=client /out/licenses /out/doc/third-party/client
 COPY --from=prod /out/licenses /out/doc/third-party/server
+# client packages that ship no licence file; sources in notices/LICENCE-SOURCES.md
+COPY notices/licenses/ /out/doc/third-party/client/
 COPY --from=src /src/LICENSE /out/doc/LICENSE
 COPY --from=src /opt/ctx/lock-changes.txt /out/doc/dependency-overlay/lock-changes.txt
 COPY overrides.json /out/doc/dependency-overlay/overrides.json

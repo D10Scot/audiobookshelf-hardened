@@ -89,7 +89,9 @@ const fail = (m) => { console.error('GATE smoke-client: ' + m); process.exit(1);
 const want = require('/app/package.json').clientReactRelease, got = 'v' + JSON.parse(fs.readFileSync('/app/client-react/package.json')).version;
 if (got !== want) fail('web client is ' + got + ', the server pins ' + want);
 const versions = ['pdf.mjs', 'pdf.worker.mjs'].map((name) => {
-  const m = /pdfjsVersion = (\\d+)\\.(\\d+)\\.(\\d+)/.exec(fs.readFileSync('/app/client-react/public/vendor/pdfjs/' + name, 'utf8'));
+  const file = '/app/client-react/public/vendor/pdfjs/' + name;
+  if (!fs.existsSync(file)) fail('the vendored ' + name + ' is missing');
+  const m = /pdfjsVersion = (\\d+)\\.(\\d+)\\.(\\d+)/.exec(fs.readFileSync(file, 'utf8'));
   if (!m) fail('no pdf.js version found in the vendored ' + name);
   const [a, b, c] = m.slice(1).map(Number);
   if (a < 4 || (a === 4 && (b < 2 || (b === 2 && c < 67)))) fail('vendored ' + name + ' is ' + m[0] + ', older than 4.2.67');

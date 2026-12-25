@@ -112,5 +112,6 @@ in the image). Source archives for the server, the web client, foliate-js and ff
 lockfiles, are in the image under `source/`. The bundled ffmpeg is LGPL-2.1-or-later (`third-party/ffmpeg/`, with its build configuration and the signed source
 location), libwebp is BSD-3-Clause, SQLite is public domain, nunicode is MIT, and the licence and NOTICE files of every
 installed server package are shipped under `third-party/` (`pause` and `cookie-signature` as their README, which holds the text),
-with the licence files found in the client's build tree. Some client packages, such as `client-only` and `@next/env`, publish none.
+with the licence files found in the client's build tree and, for `@next/env`, the `@edge-runtime` packages and `string-hash`,
+the text from their own repositories (`notices/LICENCE-SOURCES.md`). `client-only` has none to copy (KD-018).
 This is not legal advice.
