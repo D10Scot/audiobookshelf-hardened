@@ -1,0 +1,7 @@
+{
+  "name": "pnpm-tool",
+  "private": true,
+  "dependencies": {
+    "pnpm": "12.11.2"
+  }
+}
