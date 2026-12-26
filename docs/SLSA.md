@@ -4,8 +4,16 @@
   integrity-locked npm lockfiles. DHI has no audiobookshelf image (Mode W impossible; the research note records the 404s).
   Mode R (repackaging upstream's image) is strictly weaker and inherits an unpinned Alpine runtime with a shell, `apk` and root,
   an unchecksummed nunicode download, an unverified `sqlite3` prebuilt binary and an unsigned buildx provenance with no SBOM.
-- **SLSA claim:** Designed for L3, not observed: no image has been published and verified yet.
-  Publishing runs only from `main`, so nothing is observable until the first pull request merges.
+- **SLSA claim:** Designed for L3, not observed: the published image's signature, provenance and SBOMs verify, but claiming L3 is the repository owner's decision, not yet made.
+  What has been verified is listed below.
+- **Verified on the first published image** (2026-12-26, `ghcr.io/d10scot/audiobookshelf@sha256:9d4aafb2920d2737945412a4a74a3b18f1e10fdaedc56f1dcf638bf94d48a40a`,
+  build run [51935902276](https://github.com/D10Scot/audiobookshelf-hardened/actions/runs/51935902276)):
+  - cosign signature on the index;
+  - SLSA provenance on the index: signer `D10Scot/hardened-images/.github/workflows/publish-image.yml` at
+    `d51fee34dd3a6a018070d9a54e611533af68d0ba`, source ref `refs/heads/main`, source digest
+    `f5a3c2eafe8605ddafee9d698c2ce949c9879756`, GitHub-hosted runner;
+  - SPDX SBOM attestations on the amd64 and arm64 manifests;
+  - anonymous pull.
 - **Upstream assurance (observed 2026-12-25):**
   - The server tag `v3.0.1` and the client tag `v1.1.0` are annotated and unsigned, and both release commits are unsigned. The server
     release has no assets; the client release has a prebuilt runtime archive, which this build does not use. The upstream image

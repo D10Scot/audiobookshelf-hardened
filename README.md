@@ -1,7 +1,7 @@
 # audiobookshelf-hardened
 
 - **Mode:** S (source build)
-- **SLSA claim:** Designed for L3, not observed: no image has been published and verified yet.
+- **SLSA claim:** Designed for L3, not observed: the published image's signature, provenance and SBOMs verify, but claiming L3 is the repository owner's decision, not yet made.
 - **Image:** `ghcr.io/d10scot/audiobookshelf`
 
 Hardened, rebuilt-from-source packaging of [audiobookshelf](https://github.com/audiobookshelf/audiobookshelf) 3.x and its web client
@@ -9,6 +9,17 @@ Hardened, rebuilt-from-source packaging of [audiobookshelf](https://github.com/a
 central pipeline in [D10Scot/hardened-images](https://github.com/D10Scot/hardened-images).
 Runs as `99:100` on a read-only root filesystem with all capabilities dropped, on the Docker Hardened Images Node 24
 runtime (no shell, no package manager, no npm). ffmpeg is built from its GPG-verified release tarball.
+
+## Status
+
+The first image was published from `main` at `f5a3c2e` (build run [51935902276](https://github.com/D10Scot/audiobookshelf-hardened/actions/runs/51935902276), amd64 and arm64):
+
+`ghcr.io/d10scot/audiobookshelf@sha256:9d4aafb2920d2737945412a4a74a3b18f1e10fdaedc56f1dcf638bf94d48a40a`
+
+It was tagged `latest`, `3.0.1` and `3.0.1-f5a3c2e`. On 2026-12-26 its signature, provenance and per-platform SPDX SBOMs
+verified, and it could be pulled anonymously. A later build moves the `latest` and version tags, so pin and verify by digest.
+The repository owner waived the rest of the 7-day release age of server v3.0.1 and web client v1.1.0 on 2026-12-26, because
+this was the first release.
 
 ## Before you upgrade from 2.x
 
@@ -88,7 +99,8 @@ bumps always wait for review. Three things do not arrive automatically:
   expected differences in `scripts/check-client-lock.mjs` (KD-016).
 - **The dependency overlay** in `overrides.json`, edited by hand when a scan names a newly vulnerable package (KD-013).
 
-A weekly rebuild and rescan of published images is designed to report gaps; nothing is published yet.
+The workflows schedule a rebuild (Mondays 03:00 UTC) and a rescan (Mondays 05:00 UTC) each week to report gaps; neither has
+run on schedule yet.
 
 ## Differences from the upstream image
 
