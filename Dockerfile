@@ -19,7 +19,7 @@ ARG CLIENT_COMMIT=7ee3752f79597c6b914b8f5b19965d574953a01e
 # Node (binary, npm and its node-gyp) comes from the DHI node -dev image; the C toolchain, python3, git, curl, gpg and the
 # -dev libraries (libsqlite3, libwebp, libsharpyuv; already installed, so pinned by this digest) come from the DHI
 # buildpack-deps -dev image. Both are Debian 13 with glibc 2.41, so everything compiled here matches the runtime.
-FROM dhi.io/node:24.24.0-debian13-dev@sha256:0706c1a0f58ac8c187878904b10df0f2df06b066a997e97759da7130c334212e AS nodedev
+FROM dhi.io/node:24.24.0-debian13-dev@sha256:6177fa08a215a509f47d88df1d21aa1434226e7219f27ca0d584bbe7d94bf985 AS nodedev
 
 FROM dhi.io/buildpack-deps:trixie-debian13-dev@sha256:6572b1bafc9b1063631cfc9764a466b0b33f491fb0140245aa1e373ace54cdf2 AS base
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
