@@ -245,7 +245,8 @@ RUN set -eux \
 # ---- our build recipe, with every lockfile, as one archive (kept packed so scanners do not read it as installed software) ----
 FROM base AS recipe
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-COPY Dockerfile LICENSE README.md hardening.yaml overrides.json renovate.json /recipe/audiobookshelf-hardened/
+# README.md and renovate.json are left out: the build does not use them, and copying them makes a docs-only change publish.
+COPY Dockerfile LICENSE hardening.yaml overrides.json /recipe/audiobookshelf-hardened/
 COPY keys/ /recipe/audiobookshelf-hardened/keys/
 COPY lock/ /recipe/audiobookshelf-hardened/lock/
 COPY notices/ /recipe/audiobookshelf-hardened/notices/
