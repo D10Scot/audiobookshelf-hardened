@@ -8,8 +8,8 @@ ARG APP_COMMIT=a77c777f792148efb6cca180c3dae3c80e61677b
 ARG FFMPEG_VERSION=9.1
 # nunicode: NUNICODE_VERSION and NUNICODE_COMMIT change together; the line is held at 1.11 (KD-011).
 # renovate: component datasource=bitbucket-tags depName=alekseyt/nunicode versioning=regex:^(?<major>1)\.(?<minor>11)(\.(?<patch>\d+))?$
-ARG NUNICODE_VERSION=1.11
-ARG NUNICODE_COMMIT=2154642bf208e8f238e9a809f5b457c96903dde2
+ARG NUNICODE_VERSION=1.11.1
+ARG NUNICODE_COMMIT=bf3d7f6569627333185a32ac00c383d4731ff733
 # The web client is a second repository. CLIENT_VERSION must equal `clientReactRelease` in the server's package.json (the build
 # fails otherwise), and a bump needs scripts/gen-client-lock.sh.
 # renovate: component datasource=github-tags depName=audiobookshelf/audiobookshelf-client-react versioning=semver
