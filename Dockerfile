@@ -19,7 +19,7 @@ ARG CLIENT_COMMIT=7ee3752f79597c6b914b8f5b19965d574953a01e
 # Node (binary, npm and its node-gyp) comes from the DHI node -dev image; the C toolchain, python3, git, curl, gpg and the
 # -dev libraries (libsqlite3, libwebp, libsharpyuv; already installed, so pinned by this digest) come from the DHI
 # buildpack-deps -dev image. Both are Debian 13 with glibc 2.41, so everything compiled here matches the runtime.
-FROM dhi.io/node:24.24.0-debian13-dev@sha256:cf3822110770ad4c3b7b9d1895c95a65b7c00f0c4114159bdc03f4c0b4da937a AS nodedev
+FROM dhi.io/node:26.15.1-debian13-dev@sha256:556eb9e431a38e749fe1a7110883bcd1eede3346f9b707e6d8aa11e2b97df6f6 AS nodedev
 
 FROM dhi.io/buildpack-deps:trixie-debian13-dev@sha256:6572b1bafc9b1063631cfc9764a466b0b33f491fb0140245aa1e373ace54cdf2 AS base
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -297,7 +297,7 @@ RUN set -eux \
  && test ! -e /out/app/node_modules/tar && test ! -e /out/app/node_modules/prebuild-install \
  && bash /opt/ctx/check-sources.sh /out/doc/source "${APP_COMMIT}" "${CLIENT_COMMIT}" "${FFMPEG_VERSION}"
 
-FROM dhi.io/node:24.24.0-debian13@sha256:1358b5eba9e6a28d22b27370b7c32ca2a8f5fe83879445978801405a5616d9dd
+FROM dhi.io/node:26.15.1-debian13@sha256:b1ccd655383121a22864503a1955176da45e0c674ccf47e7e9cc4a29bf264860
 ARG APP_VERSION
 ARG APP_COMMIT
 LABEL org.opencontainers.image.source="https://github.com/D10Scot/audiobookshelf-hardened" \
